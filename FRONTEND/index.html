@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Akıllı Staj Yönetim Sistemi</title>
+</head>
+<body>
+  <header>
+    <h1>Akıllı Staj Yönetim Sistemi</h1>
+    <p>Öğrenci, Danışman ve Yönetici Portalı</p>
+  </header>
+  
+  <main>
+    <section aria-labelledby="dashboard-title">
+      <h2 id="dashboard-title">Öğrenci Dashboard</h2>
+      <p>Hoş geldin, staj durumunu ve bekleyen onaylarını buradan takip edebilirsin.</p>
+    </section>
+
+    <section aria-labelledby="new-report-title">
+      <h2 id="new-report-title">Yeni Günlük Rapor Ekle</h2>
+      <form>
+        <div>
+          <label for="report-date">Staj Günü Tarihi:</label>
+          <input type="date" id="report-date" name="date" required>
+        </div>
+        <br>
+        <div>
+          <label for="report-content">Günün Özeti (Yapılan İşler):</label>
+          <br>
+          <textarea id="report-content" name="content" rows="4" cols="50" required></textarea>
+        </div>
+        <br>
+        <button type="submit">Raporu Danışmana Gönder</button>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Akıllı Staj Yönetim Sistemi Projesi</p>
+  </footer>
+</body>
+</html>
