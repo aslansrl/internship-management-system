@@ -14,3 +14,9 @@ Bu sistem sayesinde geleneksel kağıt tabanlı staj defterleri ortadan kaldır�
 
 ## 🚀 Kurulum (Gün 01)
 Projenin ilk gününde temel HTML iskeleti oluşturulmuş ve Git deposu başlatılmıştır. Sayfayı görüntülemek için `frontend` klasörü içindeki `index.html` dosyasını herhangi bir web tarayıcısında açmanız yeterlidir.
+
+## 🛠️ Gün 02 Güncellemeleri
+- Rapor türü seçimi için forma `<select>` elemanı eklendi.
+- `required` ve `maxlength` özellikleri ile form doğrulaması (validation) HTML seviyesinde sağlandı.
+- Form elemanlarına `label` etiketleri eklenerek web erişilebilirliği (accessibility) artırıldı.
+- Öğrencinin geçmiş raporlarını ve onay durumlarını görebileceği `<table>` (Geçmiş Raporlarım) semantik etiketlerle (`<thead>`, `<tbody>`) projeye dahil edildi.

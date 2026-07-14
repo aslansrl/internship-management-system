@@ -8,36 +8,77 @@
 <body>
   <header>
     <h1>Akıllı Staj Yönetim Sistemi</h1>
-    <p>Öğrenci, Danışman ve Yönetici Portalı</p>
+    <p>Öğrenci Portalı - Günlük Rapor Paneli</p>
   </header>
-  
-  <main>
-    <section aria-labelledby="dashboard-title">
-      <h2 id="dashboard-title">Öğrenci Dashboard</h2>
-      <p>Hoş geldin, staj durumunu ve bekleyen onaylarını buradan takip edebilirsin.</p>
-    </section>
 
+  <main>
     <section aria-labelledby="new-report-title">
-      <h2 id="new-report-title">Yeni Günlük Rapor Ekle</h2>
-      <form>
-        <div>
-          <label for="report-date">Staj Günü Tarihi:</label>
-          <input type="date" id="report-date" name="date" required>
-        </div>
-        <br>
-        <div>
-          <label for="report-content">Günün Özeti (Yapılan İşler):</label>
-          <br>
-          <textarea id="report-content" name="content" rows="4" cols="50" required></textarea>
-        </div>
-        <br>
+      <h2 id="new-report-title">Yeni Rapor Ekle</h2>
+      <form id="report-form">
+        
+        <label for="title">Rapor Başlığı</label>
+        <input type="text" id="title" name="title" maxlength="80" placeholder="Örn: Frontend Arayüz Tasarımı" required>
+        <br><br>
+
+        <label for="report-type">Rapor Türü</label>
+        <select id="report-type" name="report_type">
+          <option value="daily" selected>Günlük Rapor</option>
+          <option value="weekly">Haftalık Rapor</option>
+          <option value="project">Proje Dosyası</option>
+        </select>
+        <br><br>
+
+        <label for="description">Yapılan İşin Detayı</label><br>
+        <textarea id="description" name="description" rows="5" placeholder="Bugün stajda neler yaptığınızı detaylıca yazın..." required></textarea>
+        <br><br>
+
+        <label for="attachment">Ek Dosya (PDF, Word)</label>
+        <input type="file" id="attachment" name="attachment" accept=".pdf,.doc,.docx">
+        <br><br>
+
         <button type="submit">Raporu Danışmana Gönder</button>
       </form>
+    </section>
+
+    <hr>
+
+    <section aria-labelledby="reports-list-title">
+      <h2 id="reports-list-title">Geçmiş Raporlarım</h2>
+      <table border="1" cellspacing="0" cellpadding="8">
+        <thead>
+          <tr>
+            <th>Rapor Başlığı</th>
+            <th>Rapor Türü</th>
+            <th>Onay Durumu</th>
+            <th>Oluşturma Tarihi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Ortam Kurulumu ve Web Temelleri</td>
+            <td>Günlük Rapor</td>
+            <td>Onaylandı</td>
+            <td>13.07.2026</td>
+          </tr>
+          <tr>
+            <td>HTML Formları ve Tablolar</td>
+            <td>Günlük Rapor</td>
+            <td>Beklemede</td>
+            <td>14.07.2026</td>
+          </tr>
+          <tr>
+            <td>1. Hafta Staj Defteri Özeti</td>
+            <td>Haftalık Rapor</td>
+            <td>Reddedildi (Belge Eksik)</td>
+            <td>17.07.2026</td>
+          </tr>
+        </tbody>
+      </table>
     </section>
   </main>
 
   <footer>
-    <p>&copy; 2026 Akıllı Staj Yönetim Sistemi Projesi</p>
+    <p>&copy; 2026 Akıllı Staj Yönetim Sistemi</p>
   </footer>
 </body>
-</html>
+</html> 
