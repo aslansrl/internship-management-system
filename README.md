@@ -13,10 +13,78 @@ Bu sistem sayesinde geleneksel kağıt tabanlı staj defterleri ortadan kaldır�
 - **Dashboard Görünümü:** Kullanıcıların tüm süreçleri tek ekrandan görebileceği özet panelleri.
 
 ## 🚀 Kurulum (Gün 01)
-Projenin ilk gününde temel HTML iskeleti oluşturulmuş ve Git deposu başlatılmıştır. Sayfayı görüntülemek için `frontend` klasörü içindeki `index.html` dosyasını herhangi bir web tarayıcısında açmanız yeterlidir.
+Projenin ilk gününde temel HTML iskeleti oluşturulmuş ve Git deposu başlatılmıştır. Gün 08 ile birlikte `fetch` kullanıldığı için projeyi doğrudan dosyaya çift tıklayarak değil, bir yerel sunucu üzerinden çalıştırın. Proje klasöründe `py -m http.server 5500` komutunu çalıştırdıktan sonra tarayıcıdan `http://localhost:5500` adresini açabilirsiniz. VS Code Live Server eklentisi de kullanılabilir.
 
 ## 🛠️ Gün 02 Güncellemeleri
 - Rapor türü seçimi için forma `<select>` elemanı eklendi.
 - `required` ve `maxlength` özellikleri ile form doğrulaması (validation) HTML seviyesinde sağlandı.
 - Form elemanlarına `label` etiketleri eklenerek web erişilebilirliği (accessibility) artırıldı.
 - Öğrencinin geçmiş raporlarını ve onay durumlarını görebileceği `<table>` (Geçmiş Raporlarım) semantik etiketlerle (`<thead>`, `<tbody>`) projeye dahil edildi.
+
+## 🛠️ Gün 03 Güncellemeleri
+- Projeye `style.css` dosyası dahil edildi.
+- Form ve tablolar okunabilirliği artırmak adına "Card" yapısına taşındı.
+- Tekrar eden renk ve boşluk değerleri yönetilebilirlik için CSS değişkenlerine (`:root`) aktarıldı.
+- Tablodaki onay durumları (Onaylandı, Beklemede, Reddedildi) için renklendirilmiş UI rozetleri (`badge`) eklendi.
+- Sayfanın üst kısmı (Header) `display: flex` ile düzenlenerek modern bir görünüme kavuşturuldu.
+
+## 📱 Gün 04 Güncellemeleri
+- "Mobile-First" prensibi ile arayüz mobil cihazlara tam uyumlu hale getirildi.
+- CSS Grid ve Media Query'ler (`@media`) kullanılarak ekran 768px'in üzerine çıktığında 2 kolonlu yapıya geçilmesi sağlandı.
+- Arayüzün en üstüne projenin özet durumunu gösteren 3 adet KPI kartı eklendi.
+- Geçmiş raporlar tablosunun mobilde ekranı bozmasını engellemek amacıyla `overflow-x: auto` entegre edildi.
+
+## 🖥️ Gün 05 - Ekran Bölümleri ve İşleyişi
+Projenin öğrenci arayüzü tek sayfalık statik bir Dashboard prototipi olarak tamamlanmıştır. Ekran şu bölümlerden oluşmaktadır:
+
+1. **Header (Üst Menü):** Proje logosu/başlığı ve aktif kullanıcının (Öğrenci) adını gösteren profil alanı.
+2. **KPI Kartları (Özet Performans Göstergeleri):** Sisteme girilen toplam rapor sayısını, onay bekleyenleri ve onaylananları sayısal olarak gösteren 3'lü ızgara (grid) alanı.
+3. **Yeni Rapor Ekle Formu (Sol Kolon):** Öğrencinin günlük veya haftalık bazda rapor tarihini, türünü, detayını girip PDF/Word dosyalarını sisteme yüklemesi için hazırlanan veri giriş noktası.
+4. **Geçmiş Raporlarım Tablosu (Sağ Kolon):** Girilen raporların özetini ve danışmandan dönen durumlarını ("Onaylandı", "Beklemede", "Reddedildi") renkli rozetler (badge) ile gösteren listeleme alanı.
+5. **Boş Durum (Empty State):** Kullanıcının sisteme henüz hiç rapor girmediği durumda onu form doldurmaya teşvik eden bilgilendirme bloğu.
+
+## ⚡ Gün 06 - Dinamik Etkileşim (JavaScript)
+Projenin statik arayüzüne JavaScript ile temel işlevsellik (Frontend Mantığı) eklendi.
+- `app.js` dosyası projeye entegre edildi.
+- Öğrenci "Yeni Rapor Ekle" formunu doldurup gönderdiğinde, sayfa yenilenmeden veriler DOM üzerinden yakalanır.
+- Yeni rapor, tablonun en üstüne (Beklemede statüsünde) anlık olarak eklenir.
+- Eğer sistemde hiç rapor yoksa görünen "Boş Durum (Empty State)" bloğu gizlenir ve tablo görünür hale gelir.
+- Rapor eklendikçe Dashboard üzerinde bulunan "Toplam Rapor" ve "Bekleyen Onay" KPI kartları matematiksel olarak otomatik güncellenir.
+
+## ⚙️ Gün 07 - State Yönetimi ve Filtreleme
+JavaScript kod mimarisi modern frontend geliştirme prensiplerine göre güncellendi.
+- **State Yönetimi:** Rapor verileri doğrudan DOM yerine `reports` array'inde (JavaScript Objesi) tutulmaya başlandı. 
+- **Dinamik Render:** Tablo içerikleri HTML'e manuel eklenmek yerine, `.map()` metodu ile array üzerinden otomatik render edilecek formata getirildi.
+- **Filtreleme Özelliği:** Kullanıcının geçmiş raporlarını "Durum" ve "Tür" bazlı filtreleyebilmesi için `.filter()` metoduyla çalışan çoklu filtreleme sistemi eklendi.
+- **Dinamik KPI'lar:** Performans kartları (Toplam, Bekleyen, Onaylanan) sabit sayılar yerine güncel array içindeki verilerin `.length` özelliklerinden hesaplanarak dinamikleştirildi.
+- **Veri Etkileşimi:** Rapor tablolarına eklenen butonlar `data-id` ile spesifik raporlara bağlandı ve silme işlemi yapılmadan sadece state değişikliği (status update) kurgulandı.
+
+## 🌐 Gün 08 - Async JavaScript, Fetch API ve LocalStorage
+- Rapor listesi `JSON.stringify()` ile `localStorage` içine kaydedilerek kalıcı hale getirildi.
+- Sayfa açılırken kayıtlar `JSON.parse()` ile okunuyor ve arayüz otomatik olarak güncelleniyor.
+- Bozuk ya da beklenmeyen JSON verileri `try/catch` ile yakalanıp uygulamanın durması engelleniyor.
+- `data/tasks.json` dosyasındaki örnek raporlar `fetch` ve `async/await` ile içeri aktarılıyor.
+- İçe aktarma sırasında yükleniyor, başarı ve hata durumları kullanıcıya ekranda gösteriliyor.
+- Aynı örnek kayıtların tekrar eklenmesi benzersiz kimlik kontrolüyle önleniyor.
+- “Kayıtları Temizle” butonu hem state dizisini hem de tarayıcı hafızasını sıfırlıyor.
+- Ekleme, içeri aktarma ve durum güncelleme işlemlerinin tümü kalıcı veriye yansıtılıyor.
+
+## 💻 Gün 09 - C# Temelleri ve Console Uygulaması
+- `backend/TaskBoard.Console` klasöründe .NET 8 console projesi oluşturuldu.
+- Görevleri listeleme, yeni görev ekleme ve uygulamadan çıkma seçenekleri bulunan menü hazırlandı.
+- Görev başlığı ile düşük, orta veya yüksek öncelik bilgisi kullanıcıdan alınıyor.
+- Görevler yönergede istendiği gibi `List<string>` koleksiyonunda tutuluyor.
+- Boş görev başlıklarının listeye eklenmesi `string.IsNullOrWhiteSpace()` ile engelleniyor.
+- Hatalı menü ve öncelik seçimlerinde uygulama kapanmadan kullanıcıya uyarı gösteriliyor.
+- Görevler `for` döngüsü kullanılarak sıra numarasıyla listeleniyor.
+- Kod, sorumluluklarına göre küçük ve okunabilir metotlara ayrıldı.
+
+## 🧩 Gün 10 - C# OOP, Model Sınıfları ve LINQ
+- Görev verisi `TaskItem` sınıfıyla modellenerek düz metin listesinden nesne tabanlı yapıya geçirildi.
+- `Open`, `InProgress` ve `Done` değerlerini içeren `TaskStatus` enumu eklendi.
+- Model, enum, servis ve console arayüzü farklı dosya ve klasörlere ayrıldı.
+- Ekleme, tümünü getirme, duruma göre filtreleme ve tamamlama işlemleri `TaskService` içine taşındı.
+- `Where`, `Count`, `FirstOrDefault` ve `Any` LINQ metotları iş mantığında kullanıldı.
+- Aynı başlığın büyük/küçük harf farkıyla yeniden eklenmesi engellendi.
+- Bir görev tamamlandığında durumu `Done` oluyor ve `CompletedAt` alanı otomatik dolduruluyor.
+- Console menüsüne açık görevleri listeleme ve görev tamamlama seçenekleri eklendi.

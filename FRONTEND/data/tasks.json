@@ -1,0 +1,23 @@
+[
+  {
+    "id": "sample-report-1",
+    "title": "Oryantasyon ve Proje Kurulumu",
+    "type": "Günlük",
+    "status": "Onaylandı",
+    "date": "13.07.2026"
+  },
+  {
+    "id": "sample-report-2",
+    "title": "Responsive Dashboard Tasarımı",
+    "type": "Haftalık",
+    "status": "Beklemede",
+    "date": "17.07.2026"
+  },
+  {
+    "id": "sample-report-3",
+    "title": "JavaScript State ve Filtreleme",
+    "type": "Proje",
+    "status": "Reddedildi",
+    "date": "18.07.2026"
+  }
+]
