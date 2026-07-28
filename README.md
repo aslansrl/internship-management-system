@@ -88,3 +88,13 @@ JavaScript kod mimarisi modern frontend geliştirme prensiplerine göre güncell
 - Aynı başlığın büyük/küçük harf farkıyla yeniden eklenmesi engellendi.
 - Bir görev tamamlandığında durumu `Done` oluyor ve `CompletedAt` alanı otomatik dolduruluyor.
 - Console menüsüne açık görevleri listeleme ve görev tamamlama seçenekleri eklendi.
+
+## 🌐 Gün 11 - ASP.NET Core MVC, Controller, View ve Routing
+- `backend/TaskBoard.Web` klasöründe .NET 8 ASP.NET Core MVC projesi oluşturuldu.
+- `TasksController` içindeki `Index` action örnek görev listesini Razor view'a gönderiyor.
+- `Views/Tasks/Index.cshtml` dosyasında model tipi açıkça tanımlanarak görevler `foreach` ile yazdırılıyor.
+- Görev bulunmadığında kullanıcıya özel bir boş liste mesajı gösteriliyor.
+- Ortak `_Layout.cshtml` dosyasındaki ana menüye “Görevler” bağlantısı eklendi.
+- `/Tasks` route'u controller ve varsayılan MVC routing yapısı üzerinden çalışıyor.
+- Controller içinde HTML üretilmeden model ve view sorumlulukları ayrı tutuluyor.
+- Uygulamanın tüm stilleri `wwwroot/css/site.css` üzerinden servis ediliyor.

@@ -1,0 +1,56 @@
+@model IReadOnlyList<TaskItem>
+
+@{
+    ViewData["Title"] = "Görevler";
+}
+
+<section class="page-heading">
+    <div>
+        <p class="eyebrow">GÖREV YÖNETİMİ</p>
+        <h1>Görevler</h1>
+    </div>
+    <span class="task-count">@Model.Count görev</span>
+</section>
+
+@if (Model.Count == 0)
+{
+    <section class="empty-state" id="empty-task-message">
+        <h2>Henüz görev bulunmuyor</h2>
+        <p>Yeni görevler eklendiğinde bu alanda görüntülenecek.</p>
+    </section>
+}
+else
+{
+    <div class="table-card">
+        <table class="task-table">
+            <thead>
+                <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Görev Başlığı</th>
+                    <th scope="col">Öncelik</th>
+                    <th scope="col">Durum</th>
+                    <th scope="col">Oluşturulma</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (TaskItem task in Model)
+                {
+                    string priorityClass = task.Priority switch
+                    {
+                        "Yüksek" => "priority-high",
+                        "Orta" => "priority-medium",
+                        _ => "priority-low"
+                    };
+
+                    <tr>
+                        <td>@task.Id</td>
+                        <td class="task-title">@task.Title</td>
+                        <td><span class="priority @priorityClass">@task.Priority</span></td>
+                        <td>@task.Status</td>
+                        <td>@task.CreatedAt.ToString("dd.MM.yyyy")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

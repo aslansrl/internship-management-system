@@ -1,0 +1,251 @@
+:root {
+    --primary: #155eef;
+    --primary-dark: #004eeb;
+    --background: #f4f7fb;
+    --surface: #ffffff;
+    --text: #172b4d;
+    --muted: #5e6c84;
+    --border: #dfe5ec;
+    --success: #027a48;
+    --warning: #b54708;
+    --danger: #b42318;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    min-height: 100%;
+}
+
+body {
+    min-height: 100vh;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    color: var(--text);
+    background: var(--background);
+    font-family: "Segoe UI", Arial, sans-serif;
+}
+
+.container {
+    width: min(1120px, calc(100% - 32px));
+    margin-inline: auto;
+}
+
+.site-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.navbar {
+    min-height: 68px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.brand {
+    color: var(--primary);
+    font-size: 23px;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.nav-links {
+    display: flex;
+    gap: 8px;
+}
+
+.nav-links a {
+    padding: 9px 14px;
+    border-radius: 8px;
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.nav-links a:hover {
+    color: var(--primary);
+    background: #eef4ff;
+}
+
+.page-content {
+    flex: 1;
+    padding-block: 48px;
+}
+
+.hero-card,
+.table-card,
+.empty-state {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 8px 26px rgba(23, 43, 77, 0.07);
+}
+
+.hero-card {
+    max-width: 760px;
+    margin: 40px auto;
+    padding: 56px;
+    text-align: center;
+}
+
+.hero-card h1,
+.page-heading h1 {
+    margin: 6px 0 12px;
+    font-size: clamp(30px, 5vw, 44px);
+}
+
+.hero-card p,
+.page-heading p,
+.empty-state p {
+    color: var(--muted);
+    line-height: 1.65;
+}
+
+.eyebrow {
+    margin: 0;
+    color: var(--primary) !important;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+}
+
+.primary-button {
+    display: inline-block;
+    margin-top: 18px;
+    padding: 12px 20px;
+    border-radius: 9px;
+    color: white;
+    background: var(--primary);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.primary-button:hover {
+    background: var(--primary-dark);
+}
+
+.page-heading {
+    margin-bottom: 24px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.page-heading p {
+    margin-bottom: 0;
+}
+
+.task-count {
+    flex: 0 0 auto;
+    padding: 9px 14px;
+    border-radius: 999px;
+    color: var(--primary-dark);
+    background: #dbe8ff;
+    font-weight: 700;
+}
+
+.table-card {
+    overflow-x: auto;
+}
+
+.task-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.task-table th,
+.task-table td {
+    padding: 17px 20px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+}
+
+.task-table th {
+    color: var(--muted);
+    background: #f9fafb;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.task-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.task-table tbody tr:hover {
+    background: #f8faff;
+}
+
+.task-title {
+    font-weight: 700;
+}
+
+.priority {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.priority-high {
+    color: var(--danger);
+    background: #fee4e2;
+}
+
+.priority-medium {
+    color: var(--warning);
+    background: #fef0c7;
+}
+
+.priority-low {
+    color: var(--success);
+    background: #d1fadf;
+}
+
+.empty-state {
+    padding: 56px 24px;
+    text-align: center;
+}
+
+.empty-state h1,
+.empty-state h2 {
+    margin: 0 0 8px;
+}
+
+.site-footer {
+    padding: 24px 0;
+    color: var(--muted);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    text-align: center;
+    font-size: 14px;
+}
+
+@media (max-width: 700px) {
+    .navbar,
+    .page-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .navbar {
+        padding-block: 16px;
+    }
+
+    .hero-card {
+        padding: 36px 24px;
+    }
+
+    .task-table th,
+    .task-table td {
+        padding: 14px;
+        white-space: nowrap;
+    }
+}

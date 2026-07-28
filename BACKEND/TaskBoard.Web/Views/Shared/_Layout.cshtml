@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] | TaskBoard</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="site-header">
+        <nav class="navbar container" aria-label="Ana menü">
+            <a class="brand" asp-controller="Home" asp-action="Index">TaskBoard</a>
+            <div class="nav-links">
+                <a asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                <a asp-controller="Tasks" asp-action="Index">Görevler</a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container page-content">
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">&copy; 2026 Akıllı Staj Yönetim Sistemi</div>
+    </footer>
+</body>
+</html>
