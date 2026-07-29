@@ -3,118 +3,147 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Akıllı Staj Yönetim Sistemi | Öğrenci Paneli</title>
+  <title>Akıllı Staj Yönetim Sistemi | Görev Paneli</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  
   <header class="page-header">
-    <div class="header-brand">
-      <h1>Akıllı Staj Yönetim Sistemi</h1>
-      <p>Öğrenci Portalı</p>
-    </div>
-    <div class="header-profile">
-      <span class="user-name">Öğrenci: Aslan</span>
+    <div class="header-content">
+      <div class="header-brand">
+        <p class="eyebrow">AKILLI STAJ YÖNETİM SİSTEMİ</p>
+        <h1>Görev Paneli</h1>
+      </div>
+      <div class="connection-status" id="connection-status" role="status">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="connection-text">API bağlantısı kontrol ediliyor</span>
+      </div>
     </div>
   </header>
 
   <main class="container">
-    
-    <section class="dashboard-grid" aria-label="Performans Göstergeleri">
-      <div class="kpi-card">
-        <h3>Toplam Rapor</h3>
-        <p class="kpi-value" id="kpi-total">0</p>
-      </div>
-      <div class="kpi-card">
-        <h3>Bekleyen Onay</h3>
-        <p class="kpi-value warning-text" id="kpi-pending">0</p>
-      </div>
-      <div class="kpi-card">
-        <h3>Onaylanan</h3>
-        <p class="kpi-value success-text" id="kpi-approved">0</p>
-      </div>
+    <section class="dashboard-grid" aria-label="Görev özetleri">
+      <article class="kpi-card">
+        <p>Toplam Görev</p>
+        <strong id="kpi-total">0</strong>
+      </article>
+      <article class="kpi-card">
+        <p>Açık</p>
+        <strong id="kpi-open">0</strong>
+      </article>
+      <article class="kpi-card">
+        <p>Devam Ediyor</p>
+        <strong id="kpi-progress">0</strong>
+      </article>
+      <article class="kpi-card">
+        <p>Tamamlandı</p>
+        <strong id="kpi-completed">0</strong>
+      </article>
     </section>
 
     <div class="content-layout">
-      
-      <section class="card" aria-labelledby="new-report-title">
-        <h2 id="new-report-title">Yeni Rapor Ekle</h2>
-        <form id="report-form" class="form-layout">
+      <section class="card form-card" aria-labelledby="new-task-title">
+        <div class="section-heading">
+          <h2 id="new-task-title">Yeni Görev Ekle</h2>
+          <p>Form gönderildiğinde görev doğrudan backend API'ye kaydedilir.</p>
+        </div>
+
+        <form id="task-form" class="form-layout">
           <div class="form-group">
-            <label for="title">Rapor Başlığı</label>
-            <input type="text" id="title" name="title" maxlength="80" placeholder="Örn: Frontend Arayüz Tasarımı" required>
+            <label for="title">Görev Başlığı</label>
+            <input
+              type="text"
+              id="title"
+              name="title"
+              maxlength="80"
+              placeholder="Örn: API testlerini tamamla"
+              autocomplete="off"
+              required>
+            <small>En fazla 80 karakter.</small>
           </div>
+
           <div class="form-group">
-            <label for="report-type">Rapor Türü</label>
-            <select id="report-type" name="report_type">
-              <option value="Günlük" selected>Günlük Rapor</option>
-              <option value="Haftalık">Haftalık Rapor</option>
-              <option value="Proje">Proje Dosyası</option>
+            <label for="priority">Öncelik</label>
+            <select id="priority" name="priority" required>
+              <option value="">Öncelik seçin</option>
+              <option value="Düşük">Düşük</option>
+              <option value="Orta">Orta</option>
+              <option value="Yüksek">Yüksek</option>
             </select>
           </div>
+
           <div class="form-group">
-            <label for="description">Yapılan İşin Detayı</label>
-            <textarea id="description" name="description" rows="4" placeholder="Detaylıca yazın..." required></textarea>
+            <label for="description">Açıklama</label>
+            <textarea
+              id="description"
+              name="description"
+              rows="5"
+              maxlength="500"
+              placeholder="Görevle ilgili kısa bir açıklama yazın."></textarea>
+            <small>İsteğe bağlı, en fazla 500 karakter.</small>
           </div>
-          <div class="form-group">
-            <label for="attachment">Ek Dosya (PDF, Word)</label>
-            <input type="file" id="attachment" name="attachment" accept=".pdf,.doc,.docx" class="file-input">
-          </div>
-          <button type="submit" class="btn-primary">Danışmana Gönder</button>
+
+          <button type="submit" class="btn-primary" id="submit-button">
+            API'ye Gönder
+          </button>
         </form>
       </section>
 
-      <section class="card" aria-labelledby="reports-list-title">
-        <h2 id="reports-list-title">Geçmiş Raporlarım</h2>
-        
-        <div class="filters" aria-label="Rapor filtreleri">
-          <select id="filter-status" aria-label="Duruma göre filtrele">
-            <option value="all">Tüm Durumlar</option>
-            <option value="Beklemede">Beklemede</option>
-            <option value="Onaylandı">Onaylandı</option>
-            <option value="Reddedildi">Reddedildi</option>
-          </select>
-
-          <select id="filter-type" aria-label="Türe göre filtrele">
-            <option value="all">Tüm Türler</option>
-            <option value="Günlük">Günlük Rapor</option>
-            <option value="Haftalık">Haftalık Rapor</option>
-            <option value="Proje">Proje Dosyası</option>
-          </select>
-        </div>
-
-        <div class="storage-actions" aria-label="Rapor veri işlemleri">
-          <button type="button" class="btn-secondary" id="import-sample">
-            Örnek Raporları İçe Aktar
-          </button>
-          <button type="button" class="btn-danger" id="clear-storage">
-            Kayıtları Temizle
+      <section class="card tasks-card" aria-labelledby="tasks-list-title">
+        <div class="tasks-header">
+          <div class="section-heading">
+            <h2 id="tasks-list-title">Görevler</h2>
+            <p>Liste API'den alınır; durum değişiklikleri PATCH ile gönderilir.</p>
+          </div>
+          <button type="button" class="btn-secondary" id="refresh-button">
+            Yenile
           </button>
         </div>
 
-        <p class="app-message" id="app-message" role="status" aria-live="polite" hidden></p>
+        <div class="filters" aria-label="Görev filtreleri">
+          <div>
+            <label for="filter-status">Durum</label>
+            <select id="filter-status">
+              <option value="all">Tüm Durumlar</option>
+              <option value="Açık">Açık</option>
+              <option value="Devam Ediyor">Devam Ediyor</option>
+              <option value="Tamamlandı">Tamamlandı</option>
+            </select>
+          </div>
+          <div>
+            <label for="filter-priority">Öncelik</label>
+            <select id="filter-priority">
+              <option value="all">Tüm Öncelikler</option>
+              <option value="Düşük">Düşük</option>
+              <option value="Orta">Orta</option>
+              <option value="Yüksek">Yüksek</option>
+            </select>
+          </div>
+        </div>
 
-        <div class="empty-state" id="empty-state">
-          <h2 id="empty-state-title">Henüz rapor yok</h2>
-          <p id="empty-state-message">İlk staj raporunuzu sol taraftaki formdan ekleyerek süreci başlatın.</p>
+        <p class="app-message" id="app-message" role="status" aria-live="polite">
+          Görevler API'den yükleniyor...
+        </p>
+
+        <div class="empty-state" id="empty-state" hidden>
+          <h3 id="empty-state-title">Henüz görev yok</h3>
+          <p id="empty-state-message">İlk görevi form üzerinden ekleyebilirsiniz.</p>
         </div>
 
         <div class="table-wrapper" id="table-wrapper" hidden>
           <table class="data-table">
             <thead>
               <tr>
-                <th>Rapor Başlığı</th>
-                <th>Tür</th>
-                <th>Durum</th>
-                <th>İşlem</th>
+                <th scope="col">Görev</th>
+                <th scope="col">Öncelik</th>
+                <th scope="col">Durum</th>
+                <th scope="col">Oluşturulma</th>
+                <th scope="col">İşlem</th>
               </tr>
             </thead>
-            <tbody id="report-table-body">
-            </tbody>
+            <tbody id="task-table-body"></tbody>
           </table>
         </div>
       </section>
-
     </div>
   </main>
 

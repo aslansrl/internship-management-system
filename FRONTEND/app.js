@@ -1,206 +1,195 @@
-const STORAGE_KEY = 'internshipReports';
-const VALID_TYPES = ['Günlük', 'Haftalık', 'Proje'];
-const VALID_STATUSES = ['Beklemede', 'Onaylandı', 'Reddedildi'];
+const API_URL = 'http://localhost:5081/api/tasks';
 
-let reports = [];
+let tasks = [];
 
-const form = document.querySelector('#report-form');
-const tableBody = document.querySelector('#report-table-body');
+const form = document.querySelector('#task-form');
+const titleInput = document.querySelector('#title');
+const prioritySelect = document.querySelector('#priority');
+const descriptionInput = document.querySelector('#description');
+const submitButton = document.querySelector('#submit-button');
+const refreshButton = document.querySelector('#refresh-button');
+
+const tableBody = document.querySelector('#task-table-body');
+const tableWrapper = document.querySelector('#table-wrapper');
 const emptyState = document.querySelector('#empty-state');
 const emptyStateTitle = document.querySelector('#empty-state-title');
 const emptyStateMessage = document.querySelector('#empty-state-message');
-const tableWrapper = document.querySelector('#table-wrapper');
-const titleInput = document.querySelector('#title');
-const typeSelect = document.querySelector('#report-type');
-
-const kpiTotal = document.querySelector('#kpi-total');
-const kpiPending = document.querySelector('#kpi-pending');
-const kpiApproved = document.querySelector('#kpi-approved');
-const filterStatus = document.querySelector('#filter-status');
-const filterType = document.querySelector('#filter-type');
-
-const importSampleButton = document.querySelector('#import-sample');
-const clearStorageButton = document.querySelector('#clear-storage');
 const appMessage = document.querySelector('#app-message');
 
-form.addEventListener('submit', function (event) {
+const filterStatus = document.querySelector('#filter-status');
+const filterPriority = document.querySelector('#filter-priority');
+const kpiTotal = document.querySelector('#kpi-total');
+const kpiOpen = document.querySelector('#kpi-open');
+const kpiProgress = document.querySelector('#kpi-progress');
+const kpiCompleted = document.querySelector('#kpi-completed');
+const connectionStatus = document.querySelector('#connection-status');
+const connectionText = document.querySelector('#connection-text');
+
+form.addEventListener('submit', createTask);
+refreshButton.addEventListener('click', () => loadTasks(true));
+filterStatus.addEventListener('change', applyFilters);
+filterPriority.addEventListener('change', applyFilters);
+tableBody.addEventListener('click', updateTaskStatus);
+
+async function loadTasks(showSuccessMessage = false) {
+  setRefreshLoading(true);
+
+  if (!showSuccessMessage) {
+    showMessage('Görevler API’den yükleniyor...', 'info');
+  }
+
+  try {
+    const response = await requestJson(API_URL);
+
+    if (!Array.isArray(response)) {
+      throw new Error('API beklenen görev listesini döndürmedi.');
+    }
+
+    tasks = response;
+    updateUI();
+    setConnectionState(true);
+
+    if (showSuccessMessage) {
+      showMessage(`${tasks.length} görev API’den yenilendi.`, 'success');
+    } else {
+      hideMessage();
+    }
+  } catch (error) {
+    console.error('Görevler yüklenemedi:', error);
+    tasks = [];
+    updateUI();
+    setConnectionState(false);
+    showMessage(error.message, 'error');
+  } finally {
+    setRefreshLoading(false);
+  }
+}
+
+async function createTask(event) {
   event.preventDefault();
 
-  const titleValue = titleInput.value.trim();
-  const typeValue = typeSelect.value;
-
-  if (!titleValue) return;
-
-  const newReport = {
-    id: createId(),
-    title: titleValue,
-    type: typeValue,
-    status: 'Beklemede',
-    date: new Date().toLocaleDateString('tr-TR')
+  const payload = {
+    title: titleInput.value.trim(),
+    priority: prioritySelect.value,
+    description: descriptionInput.value.trim()
   };
 
-  reports.unshift(newReport);
-  const isSaved = saveReports();
-  form.reset();
-  titleInput.focus();
-
-  updateUI();
-  if (isSaved) {
-    showMessage('Rapor kaydedildi ve tarayıcı hafızasına eklendi.', 'success');
-  }
-});
-
-filterStatus.addEventListener('change', applyFilters);
-filterType.addEventListener('change', applyFilters);
-
-tableBody.addEventListener('click', function (event) {
-  const actionButton = event.target.closest('.btn-action');
-  if (!actionButton) return;
-
-  const reportId = actionButton.dataset.id;
-  const report = reports.find(item => String(item.id) === reportId);
-
-  if (report) {
-    report.status = 'Onaylandı';
-    const isSaved = saveReports();
-    updateUI();
-    if (isSaved) {
-      showMessage('Rapor durumu güncellendi.', 'success');
-    }
-  }
-});
-
-importSampleButton.addEventListener('click', importSampleReports);
-
-clearStorageButton.addEventListener('click', function () {
-  if (reports.length === 0) {
-    showMessage('Temizlenecek kayıt bulunmuyor.', 'info');
+  if (!payload.title) {
+    showMessage('Görev başlığı boş bırakılamaz.', 'error');
+    titleInput.focus();
     return;
   }
 
-  const shouldClear = window.confirm('Tüm rapor kayıtlarını silmek istediğinize emin misiniz?');
-  if (!shouldClear) return;
+  setSubmitLoading(true);
 
   try {
-    localStorage.removeItem(STORAGE_KEY);
-    reports = [];
-    filterStatus.value = 'all';
-    filterType.value = 'all';
+    const createdTask = await requestJson(API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    });
+
+    tasks.unshift(createdTask);
+    form.reset();
+    titleInput.focus();
     updateUI();
-    showMessage('Tüm rapor kayıtları tarayıcı hafızasından silindi.', 'success');
+    setConnectionState(true);
+    showMessage(`“${createdTask.title}” görevi API’ye eklendi.`, 'success');
   } catch (error) {
-    console.error('Raporlar temizlenemedi:', error);
-    showMessage('Rapor kayıtları tarayıcı hafızasından silinemedi.', 'error');
+    console.error('Görev eklenemedi:', error);
+    showMessage(error.message, 'error');
+  } finally {
+    setSubmitLoading(false);
   }
-});
-
-function createId() {
-  if (window.crypto && typeof window.crypto.randomUUID === 'function') {
-    return window.crypto.randomUUID();
-  }
-
-  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-function isValidReport(report) {
-  return Boolean(
-    report &&
-    (typeof report.id === 'string' || typeof report.id === 'number') &&
-    typeof report.title === 'string' &&
-    VALID_TYPES.includes(report.type) &&
-    VALID_STATUSES.includes(report.status)
-  );
-}
+async function updateTaskStatus(event) {
+  const actionButton = event.target.closest('.btn-action');
+  if (!actionButton) {
+    return;
+  }
 
-function loadReports() {
+  const taskId = Number(actionButton.dataset.id);
+  const statusSelect = document.querySelector(`#status-${taskId}`);
+  const selectedStatus = statusSelect.value;
+
+  actionButton.disabled = true;
+  actionButton.textContent = 'Kaydediliyor...';
+
   try {
-    const rawReports = localStorage.getItem(STORAGE_KEY);
-    if (!rawReports) return [];
+    const updatedTask = await requestJson(
+      `${API_URL}/${taskId}/status`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ status: selectedStatus })
+      }
+    );
 
-    const parsedReports = JSON.parse(rawReports);
-
-    if (!Array.isArray(parsedReports) || !parsedReports.every(isValidReport)) {
-      throw new Error('Kayıtlı veri beklenen rapor formatında değil.');
-    }
-
-    return parsedReports;
+    tasks = tasks.map(task => task.id === taskId ? updatedTask : task);
+    updateUI();
+    setConnectionState(true);
+    showMessage(`“${updatedTask.title}” görevinin durumu güncellendi.`, 'success');
   } catch (error) {
-    console.error('localStorage verisi okunamadı:', error);
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch (storageError) {
-      console.error('Bozuk localStorage verisi temizlenemedi:', storageError);
-    }
-    showMessage('Kayıtlı veriler bozuk olduğu için güvenli biçimde sıfırlandı.', 'error');
-    return [];
+    console.error('Durum güncellenemedi:', error);
+    actionButton.disabled = false;
+    actionButton.textContent = 'Durumu Kaydet';
+    showMessage(error.message, 'error');
   }
 }
 
-function saveReports() {
+async function requestJson(url, options = {}) {
+  let response;
+
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(reports));
-    return true;
-  } catch (error) {
-    console.error('Raporlar kaydedilemedi:', error);
-    showMessage('Raporlar tarayıcı hafızasına kaydedilemedi.', 'error');
-    return false;
+    response = await fetch(url, options);
+  } catch {
+    throw new Error(
+      'Backend API’ye ulaşılamadı. TaskBoard.Web uygulamasının 5081 portunda çalıştığını kontrol edin.'
+    );
   }
-}
 
-async function loadSampleReports() {
-  const response = await fetch('./data/tasks.json');
+  const data = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(`Örnek raporlar yüklenemedi (${response.status}).`);
+    throw new Error(getErrorMessage(data, response.status));
   }
 
-  const sampleReports = await response.json();
-
-  if (!Array.isArray(sampleReports) || !sampleReports.every(isValidReport)) {
-    throw new Error('Örnek JSON verisi beklenen formatta değil.');
-  }
-
-  return sampleReports;
+  return data;
 }
 
-async function importSampleReports() {
-  setImportLoading(true);
-  showMessage('Örnek raporlar yükleniyor...', 'info');
-
-  try {
-    const sampleReports = await loadSampleReports();
-    const existingIds = new Set(reports.map(report => String(report.id)));
-    const newReports = sampleReports.filter(report => !existingIds.has(String(report.id)));
-
-    if (newReports.length === 0) {
-      showMessage('Örnek raporlar daha önce içeri aktarılmış.', 'info');
-      return;
+function getErrorMessage(data, statusCode) {
+  if (data?.errors) {
+    const validationMessages = Object.values(data.errors).flat();
+    if (validationMessages.length > 0) {
+      return validationMessages.join(' ');
     }
-
-    reports = [...reports, ...newReports];
-    const isSaved = saveReports();
-    updateUI();
-    if (isSaved) {
-      showMessage(`${newReports.length} örnek rapor başarıyla içeri aktarıldı.`, 'success');
-    }
-  } catch (error) {
-    console.error('Fetch hatası:', error);
-    const serverHint = window.location.protocol === 'file:'
-      ? ' Projeyi Live Server veya yerel bir HTTP sunucusu ile açın.'
-      : '';
-    showMessage(`Örnek raporlar alınamadı.${serverHint}`, 'error');
-  } finally {
-    setImportLoading(false);
   }
+
+  if (data?.message) {
+    return data.message;
+  }
+
+  if (data?.title) {
+    return data.title;
+  }
+
+  return `API isteği tamamlanamadı (${statusCode}).`;
 }
 
-function renderReports(items) {
+function renderTasks(items) {
   if (items.length === 0) {
-    const hasReports = reports.length > 0;
-    emptyStateTitle.textContent = hasReports ? 'Filtreye uygun rapor yok' : 'Henüz rapor yok';
-    emptyStateMessage.textContent = hasReports
-      ? 'Farklı bir durum veya rapor türü seçerek tekrar deneyin.'
-      : 'İlk staj raporunuzu sol taraftaki formdan ekleyerek süreci başlatın.';
+    const hasTasks = tasks.length > 0;
+    emptyStateTitle.textContent = hasTasks
+      ? 'Filtreye uygun görev yok'
+      : 'Henüz görev yok';
+    emptyStateMessage.textContent = hasTasks
+      ? 'Farklı bir durum veya öncelik seçerek tekrar deneyin.'
+      : 'İlk görevi sol taraftaki form üzerinden API’ye ekleyebilirsiniz.';
     emptyState.hidden = false;
     tableWrapper.hidden = true;
     tableBody.innerHTML = '';
@@ -209,52 +198,124 @@ function renderReports(items) {
 
   emptyState.hidden = true;
   tableWrapper.hidden = false;
-
-  tableBody.innerHTML = items.map(report => {
-    let badgeClass = 'badge-warning';
-    if (report.status === 'Onaylandı') badgeClass = 'badge-success';
-    if (report.status === 'Reddedildi') badgeClass = 'badge-danger';
+  tableBody.innerHTML = items.map(task => {
+    const priorityClass = getPriorityClass(task.priority);
+    const statusClass = getStatusClass(task.status);
 
     return `
       <tr>
-        <td>${escapeHtml(report.title)}</td>
-        <td>${escapeHtml(report.type)}</td>
-        <td><span class="badge ${badgeClass}">${escapeHtml(report.status)}</span></td>
         <td>
-          <button class="btn-action" data-id="${escapeHtml(String(report.id))}" ${report.status === 'Onaylandı' ? 'disabled' : ''}>
-            ${report.status === 'Onaylandı' ? 'Onaylandı' : 'Onayla (Test)'}
-          </button>
+          <strong class="task-title">${escapeHtml(task.title)}</strong>
+          <span class="task-description">${escapeHtml(task.description || 'Açıklama girilmedi.')}</span>
+        </td>
+        <td>
+          <span class="badge ${priorityClass}">${escapeHtml(task.priority)}</span>
+        </td>
+        <td>
+          <span class="badge ${statusClass}">${escapeHtml(task.status)}</span>
+        </td>
+        <td>${formatDate(task.createdAt)}</td>
+        <td>
+          <div class="status-action">
+            <label class="sr-only" for="status-${task.id}">
+              ${escapeHtml(task.title)} durumunu seç
+            </label>
+            <select id="status-${task.id}" aria-label="${escapeHtml(task.title)} durumu">
+              ${createStatusOptions(task.status)}
+            </select>
+            <button class="btn-action" type="button" data-id="${task.id}">
+              Durumu Kaydet
+            </button>
+          </div>
         </td>
       </tr>
     `;
   }).join('');
 }
 
-function calculateKPIs() {
-  kpiTotal.textContent = reports.length;
-  kpiPending.textContent = reports.filter(report => report.status === 'Beklemede').length;
-  kpiApproved.textContent = reports.filter(report => report.status === 'Onaylandı').length;
+function createStatusOptions(currentStatus) {
+  return ['Açık', 'Devam Ediyor', 'Tamamlandı']
+    .map(status => `
+      <option value="${status}" ${status === currentStatus ? 'selected' : ''}>
+        ${status}
+      </option>
+    `)
+    .join('');
 }
 
 function applyFilters() {
-  let filteredReports = reports;
   const statusValue = filterStatus.value;
-  const typeValue = filterType.value;
+  const priorityValue = filterPriority.value;
 
-  if (statusValue !== 'all') {
-    filteredReports = filteredReports.filter(report => report.status === statusValue);
-  }
+  const filteredTasks = tasks.filter(task => {
+    const statusMatches = statusValue === 'all' || task.status === statusValue;
+    const priorityMatches = priorityValue === 'all' || task.priority === priorityValue;
+    return statusMatches && priorityMatches;
+  });
 
-  if (typeValue !== 'all') {
-    filteredReports = filteredReports.filter(report => report.type === typeValue);
-  }
+  renderTasks(filteredTasks);
+}
 
-  renderReports(filteredReports);
+function updateKPIs() {
+  kpiTotal.textContent = tasks.length;
+  kpiOpen.textContent = tasks.filter(task => task.status === 'Açık').length;
+  kpiProgress.textContent = tasks.filter(task => task.status === 'Devam Ediyor').length;
+  kpiCompleted.textContent = tasks.filter(task => task.status === 'Tamamlandı').length;
 }
 
 function updateUI() {
+  updateKPIs();
   applyFilters();
-  calculateKPIs();
+}
+
+function getPriorityClass(priority) {
+  if (priority === 'Yüksek') {
+    return 'badge-danger';
+  }
+
+  if (priority === 'Orta') {
+    return 'badge-warning';
+  }
+
+  return 'badge-success';
+}
+
+function getStatusClass(status) {
+  if (status === 'Tamamlandı') {
+    return 'badge-completed';
+  }
+
+  if (status === 'Devam Ediyor') {
+    return 'badge-progress';
+  }
+
+  return 'badge-open';
+}
+
+function formatDate(value) {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return '-';
+  }
+
+  return new Intl.DateTimeFormat('tr-TR').format(date);
+}
+
+function setConnectionState(isConnected) {
+  connectionStatus.classList.toggle('is-connected', isConnected);
+  connectionStatus.classList.toggle('is-disconnected', !isConnected);
+  connectionText.textContent = isConnected ? 'API bağlantısı aktif' : 'API bağlantısı kurulamadı';
+}
+
+function setSubmitLoading(isLoading) {
+  submitButton.disabled = isLoading;
+  submitButton.textContent = isLoading ? 'Gönderiliyor...' : 'API’ye Gönder';
+}
+
+function setRefreshLoading(isLoading) {
+  refreshButton.disabled = isLoading;
+  refreshButton.textContent = isLoading ? 'Yükleniyor...' : 'Yenile';
 }
 
 function showMessage(message, type = 'info') {
@@ -263,18 +324,14 @@ function showMessage(message, type = 'info') {
   appMessage.hidden = false;
 }
 
-function setImportLoading(isLoading) {
-  importSampleButton.disabled = isLoading;
-  importSampleButton.textContent = isLoading
-    ? 'Yükleniyor...'
-    : 'Örnek Raporları İçe Aktar';
+function hideMessage() {
+  appMessage.hidden = true;
 }
 
 function escapeHtml(value) {
   const temporaryElement = document.createElement('div');
-  temporaryElement.textContent = value;
+  temporaryElement.textContent = String(value);
   return temporaryElement.innerHTML;
 }
 
-reports = loadReports();
-updateUI();
+loadTasks();

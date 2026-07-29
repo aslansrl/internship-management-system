@@ -108,3 +108,13 @@ JavaScript kod mimarisi modern frontend geliştirme prensiplerine göre güncell
 - POST işleminde `ModelState.IsValid` kontrol edilerek hatalı form aynı bilgilerle geri gösteriliyor.
 - Razor formunda `asp-for`, validation summary ve alan bazlı doğrulama mesajları kullanılıyor.
 - Başarılı kayıt görev listesine ekleniyor, kullanıcı `/Tasks` sayfasına yönlendiriliyor ve başarı mesajı görüyor.
+
+## 🔌 Gün 13 - Web API, JSON Endpoint ve Frontend-Backend İletişimi
+- `TasksApiController` için `api/tasks` route'u oluşturuldu.
+- `GET /api/tasks` endpointi görevleri JSON biçiminde listeliyor.
+- `POST /api/tasks` endpointi DTO doğrulamasından geçen yeni görevleri ekliyor ve `201 Created` döndürüyor.
+- `PATCH /api/tasks/{id}/status` endpointi görev durumunu güncelliyor; bulunmayan kayıt için `404 Not Found` döndürüyor.
+- API istek ve cevapları entity yerine `CreateTaskRequest`, `UpdateTaskStatusRequest` ve `TaskResponse` DTO'larıyla ayrıldı.
+- MVC controller ve API controller aynı singleton `TaskStore` üzerinden çalıştığı için eklenen görevler iki ekranda da görünüyor.
+- Frontend artık `localStorage` kullanmıyor; listeleme, ekleme ve durum güncelleme işlemlerini `fetch` ile gerçek backend API'ye gönderiyor.
+- Backend bağlantısı veya doğrulama hataları kullanıcıya okunabilir Türkçe mesajlarla gösteriliyor.
