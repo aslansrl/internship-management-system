@@ -1,0 +1,50 @@
+@model CreateTaskViewModel
+
+@{
+    ViewData["Title"] = "Yeni Görev";
+}
+
+<section class="page-heading form-heading">
+    <div>
+        <p class="eyebrow">GÖREV YÖNETİMİ</p>
+        <h1>Yeni görev ekle</h1>
+        <p>Alanları doldurun. Form bilgileri sunucu tarafında doğrulanacaktır.</p>
+    </div>
+    <a class="secondary-button" asp-action="Index">Görevlere dön</a>
+</section>
+
+<div class="form-card">
+    <form asp-action="Create" method="post" novalidate>
+        <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+
+        <div class="form-group">
+            <label asp-for="Title"></label>
+            <input asp-for="Title" maxlength="80" autocomplete="off" />
+            <span asp-validation-for="Title" class="field-validation"></span>
+            <small>En fazla 80 karakter.</small>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Priority"></label>
+            <select asp-for="Priority">
+                <option value="">Öncelik seçin</option>
+                <option value="Düşük">Düşük</option>
+                <option value="Orta">Orta</option>
+                <option value="Yüksek">Yüksek</option>
+            </select>
+            <span asp-validation-for="Priority" class="field-validation"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Description"></label>
+            <textarea asp-for="Description" rows="6" maxlength="500"></textarea>
+            <span asp-validation-for="Description" class="field-validation"></span>
+            <small>İsteğe bağlı, en fazla 500 karakter.</small>
+        </div>
+
+        <div class="form-actions">
+            <button class="primary-button submit-button" type="submit">Görevi kaydet</button>
+            <a class="secondary-button" asp-action="Index">İptal</a>
+        </div>
+    </form>
+</div>

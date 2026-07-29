@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\Aslan\\Desktop\\stajders\\gün11\\internship-management-system\\BACKEND\\TaskBoard.Web\\TaskBoard.Web.csproj": {}
+    "C:\\Users\\Aslan\\Desktop\\stajders\\gün12\\internship-management-system\\backend\\TaskBoard.Web\\TaskBoard.Web.csproj": {}
   },
   "projects": {
-    "C:\\Users\\Aslan\\Desktop\\stajders\\gün11\\internship-management-system\\BACKEND\\TaskBoard.Web\\TaskBoard.Web.csproj": {
+    "C:\\Users\\Aslan\\Desktop\\stajders\\gün12\\internship-management-system\\backend\\TaskBoard.Web\\TaskBoard.Web.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\Aslan\\Desktop\\stajders\\gün11\\internship-management-system\\BACKEND\\TaskBoard.Web\\TaskBoard.Web.csproj",
+        "projectUniqueName": "C:\\Users\\Aslan\\Desktop\\stajders\\gün12\\internship-management-system\\backend\\TaskBoard.Web\\TaskBoard.Web.csproj",
         "projectName": "TaskBoard.Web",
-        "projectPath": "C:\\Users\\Aslan\\Desktop\\stajders\\gün11\\internship-management-system\\BACKEND\\TaskBoard.Web\\TaskBoard.Web.csproj",
+        "projectPath": "C:\\Users\\Aslan\\Desktop\\stajders\\gün12\\internship-management-system\\backend\\TaskBoard.Web\\TaskBoard.Web.csproj",
         "packagesPath": "C:\\Users\\Aslan\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\Aslan\\Desktop\\stajders\\gün11\\internship-management-system\\BACKEND\\TaskBoard.Web\\obj\\",
+        "outputPath": "C:\\Users\\Aslan\\Desktop\\stajders\\gün12\\internship-management-system\\backend\\TaskBoard.Web\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"

@@ -98,3 +98,13 @@ JavaScript kod mimarisi modern frontend geliştirme prensiplerine göre güncell
 - `/Tasks` route'u controller ve varsayılan MVC routing yapısı üzerinden çalışıyor.
 - Controller içinde HTML üretilmeden model ve view sorumlulukları ayrı tutuluyor.
 - Uygulamanın tüm stilleri `wwwroot/css/site.css` üzerinden servis ediliyor.
+
+## ✅ Gün 12 - Razor, ViewModel, Form Post ve Server-Side Validation
+- Form alanları entity yerine yalnızca form ihtiyacını temsil eden `CreateTaskViewModel` içinde tanımlandı.
+- Başlık alanına `Required` ve 80 karakterlik `StringLength` doğrulaması eklendi.
+- Açıklama alanı isteğe bağlı tutuldu ve en fazla 500 karakterle sınırlandırıldı.
+- Öncelik alanı düşük, orta ve yüksek seçeneklerini içeren bir `select` olarak hazırlandı.
+- `TasksController` içinde görev formu için ayrı `HttpGet` ve `HttpPost` action'ları oluşturuldu.
+- POST işleminde `ModelState.IsValid` kontrol edilerek hatalı form aynı bilgilerle geri gösteriliyor.
+- Razor formunda `asp-for`, validation summary ve alan bazlı doğrulama mesajları kullanılıyor.
+- Başarılı kayıt görev listesine ekleniyor, kullanıcı `/Tasks` sayfasına yönlendiriliyor ve başarı mesajı görüyor.
