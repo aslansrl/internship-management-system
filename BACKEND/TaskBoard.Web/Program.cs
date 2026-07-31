@@ -1,7 +1,19 @@
+using Microsoft.EntityFrameworkCore;
+using TaskBoard.Web.Data;
+using TaskBoard.Web.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
-builder.Services.AddSingleton<TaskBoard.Web.Services.TaskStore>();
+builder.Services.AddDbContext<TaskBoardDbContext>(options =>
+{
+    string connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+        ?? throw new InvalidOperationException(
+            "DefaultConnection bağlantı dizesi appsettings.json içinde bulunamadı.");
+
+    options.UseSqlite(connectionString);
+});
+builder.Services.AddScoped<TaskService>();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
@@ -16,6 +28,15 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+using (IServiceScope scope = app.Services.CreateScope())
+{
+    TaskBoardDbContext dbContext =
+        scope.ServiceProvider.GetRequiredService<TaskBoardDbContext>();
+
+    await dbContext.Database.MigrateAsync();
+    await DatabaseSeeder.SeedAsync(dbContext);
+}
 
 if (!app.Environment.IsDevelopment())
 {

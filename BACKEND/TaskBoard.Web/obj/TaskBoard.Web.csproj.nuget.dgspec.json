@@ -1,23 +1,23 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\Aslan\\Desktop\\internship-management-system\\backend\\TaskBoard.Web\\TaskBoard.Web.csproj": {}
+    "C:\\Users\\asus\\Desktop\\internship-management-system\\BACKEND\\TaskBoard.Web\\TaskBoard.Web.csproj": {}
   },
   "projects": {
-    "C:\\Users\\Aslan\\Desktop\\internship-management-system\\backend\\TaskBoard.Web\\TaskBoard.Web.csproj": {
+    "C:\\Users\\asus\\Desktop\\internship-management-system\\BACKEND\\TaskBoard.Web\\TaskBoard.Web.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\Aslan\\Desktop\\internship-management-system\\backend\\TaskBoard.Web\\TaskBoard.Web.csproj",
+        "projectUniqueName": "C:\\Users\\asus\\Desktop\\internship-management-system\\BACKEND\\TaskBoard.Web\\TaskBoard.Web.csproj",
         "projectName": "TaskBoard.Web",
-        "projectPath": "C:\\Users\\Aslan\\Desktop\\internship-management-system\\backend\\TaskBoard.Web\\TaskBoard.Web.csproj",
-        "packagesPath": "C:\\Users\\Aslan\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\Aslan\\Desktop\\internship-management-system\\backend\\TaskBoard.Web\\obj\\",
+        "projectPath": "C:\\Users\\asus\\Desktop\\internship-management-system\\BACKEND\\TaskBoard.Web\\TaskBoard.Web.csproj",
+        "packagesPath": "C:\\Users\\asus\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\asus\\Desktop\\internship-management-system\\BACKEND\\TaskBoard.Web\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
         ],
         "configFilePaths": [
-          "C:\\Users\\Aslan\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Users\\asus\\AppData\\Roaming\\NuGet\\NuGet.Config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
@@ -26,6 +26,7 @@
         ],
         "sources": {
           "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
+          "C:\\Program Files\\dotnet\\library-packs": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
@@ -44,11 +45,23 @@
           "auditLevel": "low",
           "auditMode": "direct"
         },
-        "SdkAnalysisLevel": "9.0.300"
+        "SdkAnalysisLevel": "9.0.100"
       },
       "frameworks": {
         "net8.0": {
           "targetAlias": "net8.0",
+          "dependencies": {
+            "Microsoft.EntityFrameworkCore.Design": {
+              "include": "Runtime, Build, Native, ContentFiles, Analyzers, BuildTransitive",
+              "suppressParent": "All",
+              "target": "Package",
+              "version": "[8.0.29, )"
+            },
+            "Microsoft.EntityFrameworkCore.Sqlite": {
+              "target": "Package",
+              "version": "[8.0.29, )"
+            }
+          },
           "imports": [
             "net461",
             "net462",
@@ -68,7 +81,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.304/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.101/PortableRuntimeIdentifierGraph.json"
         }
       }
     }

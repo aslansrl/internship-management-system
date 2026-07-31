@@ -5,13 +5,15 @@ using TaskBoard.Web.ViewModels;
 
 namespace TaskBoard.Web.Controllers;
 
-public class TasksController(TaskStore taskStore) : Controller
+public class TasksController(TaskService taskService) : Controller
 {
-    public IActionResult Index(bool showEmpty = false)
+    public async Task<IActionResult> Index(
+        bool showEmpty = false,
+        CancellationToken cancellationToken = default)
     {
         IReadOnlyList<TaskItem> tasks = showEmpty
             ? []
-            : taskStore.GetAll();
+            : await taskService.GetAllAsync(cancellationToken);
 
         return View(tasks);
     }
@@ -24,17 +26,20 @@ public class TasksController(TaskStore taskStore) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Create(CreateTaskViewModel model)
+    public async Task<IActionResult> Create(
+        CreateTaskViewModel model,
+        CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
         {
             return View(model);
         }
 
-        TaskItem task = taskStore.Create(
+        TaskItem task = await taskService.CreateAsync(
             model.Title,
             model.Priority,
-            model.Description);
+            model.Description,
+            cancellationToken);
 
         TempData["SuccessMessage"] = $"“{task.Title}” görevi başarıyla eklendi.";
 

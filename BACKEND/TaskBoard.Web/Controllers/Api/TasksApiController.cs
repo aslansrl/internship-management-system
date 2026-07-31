@@ -7,14 +7,15 @@ namespace TaskBoard.Web.Controllers.Api;
 
 [ApiController]
 [Route("api/tasks")]
-public class TasksApiController(TaskStore taskStore) : ControllerBase
+public class TasksApiController(TaskService taskService) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<TaskResponse>), StatusCodes.Status200OK)]
-    public ActionResult<IReadOnlyList<TaskResponse>> GetAll()
+    public async Task<ActionResult<IReadOnlyList<TaskResponse>>> GetAll(
+        CancellationToken cancellationToken)
     {
-        List<TaskResponse> tasks = taskStore
-            .GetAll()
+        List<TaskResponse> tasks = (await taskService
+                .GetAllAsync(cancellationToken))
             .Select(TaskResponse.FromModel)
             .ToList();
 
@@ -24,7 +25,9 @@ public class TasksApiController(TaskStore taskStore) : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(TaskResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public ActionResult<TaskResponse> Create(CreateTaskRequest request)
+    public async Task<ActionResult<TaskResponse>> Create(
+        CreateTaskRequest request,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Title))
         {
@@ -32,10 +35,11 @@ public class TasksApiController(TaskStore taskStore) : ControllerBase
             return ValidationProblem(ModelState);
         }
 
-        TaskItem task = taskStore.Create(
+        TaskItem task = await taskService.CreateAsync(
             request.Title,
             request.Priority,
-            request.Description);
+            request.Description,
+            cancellationToken);
 
         TaskResponse response = TaskResponse.FromModel(task);
         return Created($"/api/tasks/{task.Id}", response);
@@ -45,11 +49,15 @@ public class TasksApiController(TaskStore taskStore) : ControllerBase
     [ProducesResponseType(typeof(TaskResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public ActionResult<TaskResponse> UpdateStatus(
+    public async Task<ActionResult<TaskResponse>> UpdateStatus(
         int id,
-        UpdateTaskStatusRequest request)
+        UpdateTaskStatusRequest request,
+        CancellationToken cancellationToken)
     {
-        TaskItem? task = taskStore.UpdateStatus(id, request.Status);
+        TaskItem? task = await taskService.UpdateStatusAsync(
+            id,
+            request.Status,
+            cancellationToken);
 
         if (task is null)
         {

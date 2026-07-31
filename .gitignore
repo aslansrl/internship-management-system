@@ -1,39 +1,20 @@
-# Derleme sonuçları (Görsellerdeki bin ve obj klasörleri)
-[Bb]in/
-[Oo]bj/
+# .NET derleme çıktıları
+bin/
+obj/
 
-# NuGet paket önbellekleri ve üretilen dosyalar
-*.nuget.props
-*.nuget.targets
-.nuget.cache
-project.assets.json
-project.nuget.cache
-*.cache
-
-# IDE ve Editör Dosyaları (Visual Studio / VS Code / Rider)
-
+# Visual Studio
 .vs/
-.idea/
-.vscode/
 *.user
 *.suo
-*.rsuser
 
-# İşletim Sistemi ve Diğer Dosyalar
+# SQLite veritabanı
+*.db
+*.db-shm
+*.db-wal
 
-# macOS
+# Frontend
+node_modules/
+
+# Sistem dosyaları
 .DS_Store
-.AppleDouble
-.LSOverride
-
-# Windows
 Thumbs.db
-Thumbs.db:encryptable
-ehthumbs.db
-ehthumbs_vista.db
-*.cab
-*.msi
-*.msix
-*.msm
-*.msp
-*.lnk
