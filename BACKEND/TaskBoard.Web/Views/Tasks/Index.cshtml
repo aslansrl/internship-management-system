@@ -1,4 +1,4 @@
-@model IReadOnlyList<TaskItem>
+@model IReadOnlyList<TaskResponse>
 
 @{
     ViewData["Title"] = "Görevler";
@@ -43,7 +43,7 @@ else
                 </tr>
             </thead>
             <tbody>
-                @foreach (TaskItem task in Model)
+                @foreach (TaskResponse task in Model)
                 {
                     string priorityClass = task.Priority switch
                     {

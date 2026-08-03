@@ -12,8 +12,8 @@ Bu sistem sayesinde geleneksel kağıt tabanlı staj defterleri ortadan kaldır�
 - **Bildirimler ve Takvim:** Durum güncellemeleri için anlık bildirimler ve staj günlerinin takvim üzerinden takibi.
 - **Dashboard Görünümü:** Kullanıcıların tüm süreçleri tek ekrandan görebileceği özet panelleri.
 
-## 🚀 Kurulum (Gün 01)
-Projenin ilk gününde temel HTML iskeleti oluşturulmuş ve Git deposu başlatılmıştır. Gün 08 ile birlikte `fetch` kullanıldığı için projeyi doğrudan dosyaya çift tıklayarak değil, bir yerel sunucu üzerinden çalıştırın. Proje klasöründe `py -m http.server 5500` komutunu çalıştırdıktan sonra tarayıcıdan `http://localhost:5500` adresini açabilirsiniz. VS Code Live Server eklentisi de kullanılabilir.
+## 🚀 Gün 01 - Proje Kurulumu
+Projenin ilk gününde temel HTML iskeleti oluşturulmuş ve Git deposu başlatılmıştır.
 
 ## 🛠️ Gün 02 Güncellemeleri
 - Rapor türü seçimi için forma `<select>` elemanı eklendi.
@@ -69,8 +69,6 @@ JavaScript kod mimarisi modern frontend geliştirme prensiplerine göre güncell
 - “Kayıtları Temizle” butonu hem state dizisini hem de tarayıcı hafızasını sıfırlıyor.
 - Ekleme, içeri aktarma ve durum güncelleme işlemlerinin tümü kalıcı veriye yansıtılıyor.
 
-Önerilen commit mesajı: `feat: add localStorage and sample report import`
-
 ## 💻 Gün 09 - C# Temelleri ve Console Uygulaması
 - `backend/TaskBoard.Console` klasöründe .NET 8 console projesi oluşturuldu.
 - Görevleri listeleme, yeni görev ekleme ve uygulamadan çıkma seçenekleri bulunan menü hazırlandı.
@@ -80,15 +78,6 @@ JavaScript kod mimarisi modern frontend geliştirme prensiplerine göre güncell
 - Hatalı menü ve öncelik seçimlerinde uygulama kapanmadan kullanıcıya uyarı gösteriliyor.
 - Görevler `for` döngüsü kullanılarak sıra numarasıyla listeleniyor.
 - Kod, sorumluluklarına göre küçük ve okunabilir metotlara ayrıldı.
-
-### Console Uygulamasını Çalıştırma
-
-```bash
-cd backend/TaskBoard.Console
-dotnet run
-```
-
-Önerilen commit mesajı: `feat: add taskboard console application`
 
 ## 🧩 Gün 10 - C# OOP, Model Sınıfları ve LINQ
 - Görev verisi `TaskItem` sınıfıyla modellenerek düz metin listesinden nesne tabanlı yapıya geçirildi.
@@ -100,8 +89,6 @@ dotnet run
 - Bir görev tamamlandığında durumu `Done` oluyor ve `CompletedAt` alanı otomatik dolduruluyor.
 - Console menüsüne açık görevleri listeleme ve görev tamamlama seçenekleri eklendi.
 
-Önerilen commit mesajı: `refactor: add task models service and linq filters`
-
 ## 🌐 Gün 11 - ASP.NET Core MVC, Controller, View ve Routing
 - `backend/TaskBoard.Web` klasöründe .NET 8 ASP.NET Core MVC projesi oluşturuldu.
 - `TasksController` içindeki `Index` action örnek görev listesini Razor view'a gönderiyor.
@@ -111,17 +98,6 @@ dotnet run
 - `/Tasks` route'u controller ve varsayılan MVC routing yapısı üzerinden çalışıyor.
 - Controller içinde HTML üretilmeden model ve view sorumlulukları ayrı tutuluyor.
 - Uygulamanın tüm stilleri `wwwroot/css/site.css` üzerinden servis ediliyor.
-
-### MVC Uygulamasını Çalıştırma
-
-```bash
-cd backend/TaskBoard.Web
-dotnet run
-```
-
-Tarayıcı adresi: `http://localhost:5081/Tasks`
-
-Önerilen commit mesajı: `feat: add aspnet core mvc tasks page`
 
 ## ✅ Gün 12 - Razor, ViewModel, Form Post ve Server-Side Validation
 - Form alanları entity yerine yalnızca form ihtiyacını temsil eden `CreateTaskViewModel` içinde tanımlandı.
@@ -133,12 +109,6 @@ Tarayıcı adresi: `http://localhost:5081/Tasks`
 - Razor formunda `asp-for`, validation summary ve alan bazlı doğrulama mesajları kullanılıyor.
 - Başarılı kayıt görev listesine ekleniyor, kullanıcı `/Tasks` sayfasına yönlendiriliyor ve başarı mesajı görüyor.
 
-### Yeni Görev Formu
-
-Uygulamayı çalıştırdıktan sonra `http://localhost:5081/Tasks/Create` adresini açın.
-
-Önerilen commit mesajı: `feat: add task form viewmodel and server validation`
-
 ## 🔌 Gün 13 - Web API, JSON Endpoint ve Frontend-Backend İletişimi
 - `TasksApiController` için `api/tasks` route'u oluşturuldu.
 - `GET /api/tasks` endpointi görevleri JSON biçiminde listeliyor.
@@ -148,27 +118,6 @@ Uygulamayı çalıştırdıktan sonra `http://localhost:5081/Tasks/Create` adres
 - MVC controller ve API controller aynı singleton `TaskStore` üzerinden çalıştığı için eklenen görevler iki ekranda da görünüyor.
 - Frontend artık `localStorage` kullanmıyor; listeleme, ekleme ve durum güncelleme işlemlerini `fetch` ile gerçek backend API'ye gönderiyor.
 - Backend bağlantısı veya doğrulama hataları kullanıcıya okunabilir Türkçe mesajlarla gösteriliyor.
-
-### Backend ve Frontend'i Çalıştırma
-
-İlk terminal:
-
-```bash
-cd backend/TaskBoard.Web
-dotnet run
-```
-
-İkinci terminal (proje ana klasöründe):
-
-```bash
-py -m http.server 5500
-```
-
-Frontend adresi: `http://localhost:5500`
-
-API adresi: `http://localhost:5081/api/tasks`
-
-Önerilen commit mesajı: `feat: connect frontend to tasks web api`
 
 ## 🗄️ Gün 14 - Entity Framework Core, DbContext ve Veritabanı
 - `Microsoft.EntityFrameworkCore.Sqlite` kullanılarak görevler bellek içi listeden SQLite veritabanına taşındı.
@@ -180,16 +129,12 @@ API adresi: `http://localhost:5081/api/tasks`
 - MVC ve API controllerları scoped `TaskService` üzerinden aynı `TaskBoardDbContext` verisini kullanıyor.
 - Uygulama açılırken bekleyen migrationlar uygulanıyor; API ile eklenen ve güncellenen görevler yeniden başlatma sonrasında korunuyor.
 
-### Veritabanını Hazırlama ve Uygulamayı Çalıştırma
-
-```bash
-cd BACKEND/TaskBoard.Web
-dotnet tool restore
-dotnet restore
-dotnet ef database update
-dotnet run
-```
-
-SQLite veritabanı ilk çalıştırmada `backend/TaskBoard.Web/taskboard.db` konumunda oluşur.
-
-Önerilen commit mesajı: `feat: persist tasks with ef core and sqlite`
+## 🧹 Gün 15 - CRUD Operasyonları ve Temiz Backend Yapısı
+- `ITaskService` arayüzü oluşturularak controllerlar somut servis sınıfından ayrıldı.
+- Listeleme, tek kayıt getirme, ekleme, güncelleme, durum güncelleme ve silme işlemleri async servis metotlarına taşındı.
+- `PUT /api/tasks/{id}` endpointi ile görev başlığı, önceliği ve açıklaması güncellenebiliyor.
+- `DELETE /api/tasks/{id}` endpointi başarılı silmede `204 No Content`, bulunmayan kayıtta `404 Not Found` döndürüyor.
+- API controller içinde Entity Framework sorgusu bırakılmadı; controller yalnızca HTTP akışını yönetiyor.
+- API cevaplarında entity yerine `TaskResponse` DTO kullanılarak veritabanı modeli dış dünyadan ayrıldı.
+- `GET /api/tasks/{id}` endpointi tek bir görevi DTO biçiminde döndürüyor.
+- Frontend arayüzüne görev düzenleme ve silme işlemleri eklenerek CRUD akışı tamamlandı.

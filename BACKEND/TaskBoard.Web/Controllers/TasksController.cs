@@ -1,17 +1,17 @@
 using Microsoft.AspNetCore.Mvc;
-using TaskBoard.Web.Models;
+using TaskBoard.Web.Dtos;
 using TaskBoard.Web.Services;
 using TaskBoard.Web.ViewModels;
 
 namespace TaskBoard.Web.Controllers;
 
-public class TasksController(TaskService taskService) : Controller
+public class TasksController(ITaskService taskService) : Controller
 {
     public async Task<IActionResult> Index(
         bool showEmpty = false,
         CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<TaskItem> tasks = showEmpty
+        IReadOnlyList<TaskResponse> tasks = showEmpty
             ? []
             : await taskService.GetAllAsync(cancellationToken);
 
@@ -35,10 +35,13 @@ public class TasksController(TaskService taskService) : Controller
             return View(model);
         }
 
-        TaskItem task = await taskService.CreateAsync(
-            model.Title,
-            model.Priority,
-            model.Description,
+        TaskResponse task = await taskService.CreateAsync(
+            new CreateTaskRequest
+            {
+                Title = model.Title,
+                Priority = model.Priority,
+                Description = model.Description
+            },
             cancellationToken);
 
         TempData["SuccessMessage"] = $"“{task.Title}” görevi başarıyla eklendi.";

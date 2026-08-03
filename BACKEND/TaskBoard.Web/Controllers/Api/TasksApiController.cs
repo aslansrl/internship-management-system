@@ -1,25 +1,33 @@
 using Microsoft.AspNetCore.Mvc;
 using TaskBoard.Web.Dtos;
-using TaskBoard.Web.Models;
 using TaskBoard.Web.Services;
 
 namespace TaskBoard.Web.Controllers.Api;
 
 [ApiController]
 [Route("api/tasks")]
-public class TasksApiController(TaskService taskService) : ControllerBase
+public class TasksApiController(ITaskService taskService) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<TaskResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<TaskResponse>>> GetAll(
         CancellationToken cancellationToken)
     {
-        List<TaskResponse> tasks = (await taskService
-                .GetAllAsync(cancellationToken))
-            .Select(TaskResponse.FromModel)
-            .ToList();
+        return Ok(await taskService.GetAllAsync(cancellationToken));
+    }
 
-        return Ok(tasks);
+    [HttpGet("{id:int}")]
+    [ProducesResponseType(typeof(TaskResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<TaskResponse>> GetById(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        TaskResponse? task = await taskService.GetByIdAsync(id, cancellationToken);
+
+        return task is null
+            ? TaskNotFound(id)
+            : Ok(task);
     }
 
     [HttpPost]
@@ -29,20 +37,31 @@ public class TasksApiController(TaskService taskService) : ControllerBase
         CreateTaskRequest request,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.Title))
-        {
-            ModelState.AddModelError(nameof(request.Title), "Başlık zorunludur.");
-            return ValidationProblem(ModelState);
-        }
+        TaskResponse response = await taskService.CreateAsync(request, cancellationToken);
 
-        TaskItem task = await taskService.CreateAsync(
-            request.Title,
-            request.Priority,
-            request.Description,
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = response.Id },
+            response);
+    }
+
+    [HttpPut("{id:int}")]
+    [ProducesResponseType(typeof(TaskResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<TaskResponse>> Update(
+        int id,
+        UpdateTaskRequest request,
+        CancellationToken cancellationToken)
+    {
+        TaskResponse? task = await taskService.UpdateAsync(
+            id,
+            request,
             cancellationToken);
 
-        TaskResponse response = TaskResponse.FromModel(task);
-        return Created($"/api/tasks/{task.Id}", response);
+        return task is null
+            ? TaskNotFound(id)
+            : Ok(task);
     }
 
     [HttpPatch("{id:int}/status")]
@@ -54,19 +73,35 @@ public class TasksApiController(TaskService taskService) : ControllerBase
         UpdateTaskStatusRequest request,
         CancellationToken cancellationToken)
     {
-        TaskItem? task = await taskService.UpdateStatusAsync(
+        TaskResponse? task = await taskService.UpdateStatusAsync(
             id,
-            request.Status,
+            request,
             cancellationToken);
 
-        if (task is null)
-        {
-            return NotFound(new
-            {
-                message = $"{id} numaralı görev bulunamadı."
-            });
-        }
+        return task is null
+            ? TaskNotFound(id)
+            : Ok(task);
+    }
 
-        return Ok(TaskResponse.FromModel(task));
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        bool deleted = await taskService.DeleteAsync(id, cancellationToken);
+
+        return deleted
+            ? NoContent()
+            : TaskNotFound(id);
+    }
+
+    private NotFoundObjectResult TaskNotFound(int id)
+    {
+        return NotFound(new
+        {
+            message = $"{id} numaralı görev bulunamadı."
+        });
     }
 }

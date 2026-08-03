@@ -13,7 +13,7 @@ builder.Services.AddDbContext<TaskBoardDbContext>(options =>
 
     options.UseSqlite(connectionString);
 });
-builder.Services.AddScoped<TaskService>();
+builder.Services.AddScoped<ITaskService, TaskService>();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>

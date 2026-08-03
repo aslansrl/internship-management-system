@@ -186,7 +186,7 @@ textarea {
 .form-group select,
 .form-group textarea,
 .filters select,
-.status-action select {
+.task-actions select {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid #b8c2cc;
@@ -204,7 +204,7 @@ textarea {
 .form-group select:focus,
 .form-group textarea:focus,
 .filters select:focus,
-.status-action select:focus {
+.task-actions select:focus {
   border-color: var(--primary);
   outline: 3px solid #dbe8ff;
 }
@@ -388,11 +388,11 @@ textarea {
   background: #d1fadf;
 }
 
-.status-action {
-  min-width: 145px;
+.task-actions {
+  min-width: 180px;
 }
 
-.status-action select {
+.task-actions select {
   margin-bottom: 7px;
   padding: 7px 9px;
   font-size: 12px;
@@ -409,6 +409,33 @@ textarea {
 
 .btn-action:hover {
   background: #dbe8ff;
+}
+
+.task-action-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-top: 7px;
+}
+
+.btn-edit {
+  color: #344054;
+  border-color: #d0d5dd;
+  background: #f9fafb;
+}
+
+.btn-edit:hover {
+  background: #f2f4f7;
+}
+
+.btn-delete {
+  color: #b42318;
+  border-color: #fda29b;
+  background: #fef3f2;
+}
+
+.btn-delete:hover {
+  background: #fee4e2;
 }
 
 .empty-state {

@@ -29,7 +29,7 @@ form.addEventListener('submit', createTask);
 refreshButton.addEventListener('click', () => loadTasks(true));
 filterStatus.addEventListener('change', applyFilters);
 filterPriority.addEventListener('change', applyFilters);
-tableBody.addEventListener('click', updateTaskStatus);
+tableBody.addEventListener('click', handleTaskAction);
 
 async function loadTasks(showSuccessMessage = false) {
   setRefreshLoading(true);
@@ -105,12 +105,24 @@ async function createTask(event) {
   }
 }
 
-async function updateTaskStatus(event) {
-  const actionButton = event.target.closest('.btn-action');
+function handleTaskAction(event) {
+  const actionButton = event.target.closest('[data-action]');
   if (!actionButton) {
     return;
   }
 
+  const action = actionButton.dataset.action;
+
+  if (action === 'status') {
+    updateTaskStatus(actionButton);
+  } else if (action === 'edit') {
+    updateTask(actionButton);
+  } else if (action === 'delete') {
+    deleteTask(actionButton);
+  }
+}
+
+async function updateTaskStatus(actionButton) {
   const taskId = Number(actionButton.dataset.id);
   const statusSelect = document.querySelector(`#status-${taskId}`);
   const selectedStatus = statusSelect.value;
@@ -138,6 +150,101 @@ async function updateTaskStatus(event) {
     console.error('Durum güncellenemedi:', error);
     actionButton.disabled = false;
     actionButton.textContent = 'Durumu Kaydet';
+    showMessage(error.message, 'error');
+  }
+}
+
+async function updateTask(actionButton) {
+  const taskId = Number(actionButton.dataset.id);
+  const task = tasks.find(item => item.id === taskId);
+
+  if (!task) {
+    showMessage('Güncellenecek görev bulunamadı.', 'error');
+    return;
+  }
+
+  const title = window.prompt('Yeni görev başlığını yazın:', task.title);
+  if (title === null) {
+    return;
+  }
+
+  const priority = window.prompt(
+    'Yeni önceliği yazın (Düşük, Orta veya Yüksek):',
+    task.priority
+  );
+  if (priority === null) {
+    return;
+  }
+
+  if (!title.trim()) {
+    showMessage('Görev başlığı boş bırakılamaz.', 'error');
+    return;
+  }
+
+  if (!['Düşük', 'Orta', 'Yüksek'].includes(priority)) {
+    showMessage('Öncelik Düşük, Orta veya Yüksek olmalıdır.', 'error');
+    return;
+  }
+
+  actionButton.disabled = true;
+  actionButton.textContent = 'Güncelleniyor...';
+
+  try {
+    const updatedTask = await requestJson(`${API_URL}/${taskId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        title: title.trim(),
+        priority,
+        description: task.description
+      })
+    });
+
+    tasks = tasks.map(item => item.id === taskId ? updatedTask : item);
+    updateUI();
+    setConnectionState(true);
+    showMessage(`“${updatedTask.title}” görevi güncellendi.`, 'success');
+  } catch (error) {
+    console.error('Görev güncellenemedi:', error);
+    actionButton.disabled = false;
+    actionButton.textContent = 'Düzenle';
+    showMessage(error.message, 'error');
+  }
+}
+
+async function deleteTask(actionButton) {
+  const taskId = Number(actionButton.dataset.id);
+  const task = tasks.find(item => item.id === taskId);
+
+  if (!task) {
+    showMessage('Silinecek görev bulunamadı.', 'error');
+    return;
+  }
+
+  const shouldDelete = window.confirm(
+    `“${task.title}” görevi kalıcı olarak silinsin mi?`
+  );
+
+  if (!shouldDelete) {
+    return;
+  }
+
+  actionButton.disabled = true;
+  actionButton.textContent = 'Siliniyor...';
+
+  try {
+    await requestJson(`${API_URL}/${taskId}`, { method: 'DELETE' });
+
+    tasks = tasks.filter(item => item.id !== taskId);
+    updateUI();
+    setConnectionState(true);
+    showMessage(`“${task.title}” görevi silindi.`, 'success');
+  } catch (error) {
+    console.error('Görev silinemedi:', error);
+    actionButton.disabled = false;
+    actionButton.textContent = 'Sil';
     showMessage(error.message, 'error');
   }
 }
@@ -216,16 +323,24 @@ function renderTasks(items) {
         </td>
         <td>${formatDate(task.createdAt)}</td>
         <td>
-          <div class="status-action">
+          <div class="task-actions">
             <label class="sr-only" for="status-${task.id}">
               ${escapeHtml(task.title)} durumunu seç
             </label>
             <select id="status-${task.id}" aria-label="${escapeHtml(task.title)} durumu">
               ${createStatusOptions(task.status)}
             </select>
-            <button class="btn-action" type="button" data-id="${task.id}">
+            <button class="btn-action btn-status" type="button" data-action="status" data-id="${task.id}">
               Durumu Kaydet
             </button>
+            <div class="task-action-row">
+              <button class="btn-action btn-edit" type="button" data-action="edit" data-id="${task.id}">
+                Düzenle
+              </button>
+              <button class="btn-action btn-delete" type="button" data-action="delete" data-id="${task.id}">
+                Sil
+              </button>
+            </div>
           </div>
         </td>
       </tr>
