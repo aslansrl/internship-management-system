@@ -12,7 +12,7 @@
       <div class="header-brand">
         <p class="eyebrow">AKILLI STAJ YÖNETİM SİSTEMİ</p>
         <h1>Görev Paneli</h1>
-        <p>CRUD endpointleri temiz servis katmanı üzerinden çalışıyor.</p>
+        <p>Frontend, gerçek CRUD işlemlerini API üzerinden veritabanına bağlıyor.</p>
       </div>
       <div class="connection-status" id="connection-status" role="status">
         <span class="status-dot" aria-hidden="true"></span>
@@ -87,6 +87,12 @@
           <button type="submit" class="btn-primary" id="submit-button">
             API'ye Gönder
           </button>
+          <p
+            class="form-message"
+            id="form-message"
+            role="status"
+            aria-live="polite"
+            hidden></p>
         </form>
       </section>
 
@@ -154,6 +160,6 @@
     <p>&copy; 2026 Akıllı Staj Yönetim Sistemi</p>
   </footer>
 
-  <script src="app.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

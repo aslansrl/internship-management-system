@@ -1,4 +1,10 @@
-const API_URL = 'http://localhost:5081/api/tasks';
+import {
+  getTasks,
+  createTask as createTaskRequest,
+  updateTask as updateTaskRequest,
+  updateTaskStatus as updateTaskStatusRequest,
+  deleteTask as deleteTaskRequest
+} from './js/apiClient.js';
 
 let tasks = [];
 
@@ -7,6 +13,7 @@ const titleInput = document.querySelector('#title');
 const prioritySelect = document.querySelector('#priority');
 const descriptionInput = document.querySelector('#description');
 const submitButton = document.querySelector('#submit-button');
+const formMessage = document.querySelector('#form-message');
 const refreshButton = document.querySelector('#refresh-button');
 
 const tableBody = document.querySelector('#task-table-body');
@@ -25,21 +32,23 @@ const kpiCompleted = document.querySelector('#kpi-completed');
 const connectionStatus = document.querySelector('#connection-status');
 const connectionText = document.querySelector('#connection-text');
 
-form.addEventListener('submit', createTask);
-refreshButton.addEventListener('click', () => loadTasks(true));
+form.addEventListener('submit', handleCreateTask);
+refreshButton.addEventListener('click', () => loadTasks({
+  successMessage: 'Görev listesi API’den yenilendi.'
+}));
 filterStatus.addEventListener('change', applyFilters);
 filterPriority.addEventListener('change', applyFilters);
 tableBody.addEventListener('click', handleTaskAction);
 
-async function loadTasks(showSuccessMessage = false) {
+async function loadTasks({ successMessage = '', showLoading = true } = {}) {
   setRefreshLoading(true);
 
-  if (!showSuccessMessage) {
-    showMessage('Görevler API’den yükleniyor...', 'info');
+  if (showLoading) {
+    showAppMessage('Görevler API’den yükleniyor...', 'info');
   }
 
   try {
-    const response = await requestJson(API_URL);
+    const response = await getTasks();
 
     if (!Array.isArray(response)) {
       throw new Error('API beklenen görev listesini döndürmedi.');
@@ -49,24 +58,28 @@ async function loadTasks(showSuccessMessage = false) {
     updateUI();
     setConnectionState(true);
 
-    if (showSuccessMessage) {
-      showMessage(`${tasks.length} görev API’den yenilendi.`, 'success');
+    if (successMessage) {
+      showAppMessage(`${successMessage} Toplam ${tasks.length} kayıt var.`, 'success');
     } else {
-      hideMessage();
+      hideAppMessage();
     }
+
+    return true;
   } catch (error) {
     console.error('Görevler yüklenemedi:', error);
     tasks = [];
     updateUI();
     setConnectionState(false);
-    showMessage(error.message, 'error');
+    showAppMessage(error.message, 'error');
+    return false;
   } finally {
     setRefreshLoading(false);
   }
 }
 
-async function createTask(event) {
+async function handleCreateTask(event) {
   event.preventDefault();
+  hideFormMessage();
 
   const payload = {
     title: titleInput.value.trim(),
@@ -75,7 +88,7 @@ async function createTask(event) {
   };
 
   if (!payload.title) {
-    showMessage('Görev başlığı boş bırakılamaz.', 'error');
+    showFormMessage('Görev başlığı boş bırakılamaz.', 'error');
     titleInput.focus();
     return;
   }
@@ -83,23 +96,19 @@ async function createTask(event) {
   setSubmitLoading(true);
 
   try {
-    const createdTask = await requestJson(API_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(payload)
-    });
+    const createdTask = await createTaskRequest(payload);
 
-    tasks.unshift(createdTask);
     form.reset();
     titleInput.focus();
-    updateUI();
     setConnectionState(true);
-    showMessage(`“${createdTask.title}” görevi API’ye eklendi.`, 'success');
+    showFormMessage(`“${createdTask.title}” görevi veritabanına kaydedildi.`, 'success');
+    await loadTasks({
+      successMessage: 'Yeni görevden sonra liste yeniden yüklendi.',
+      showLoading: false
+    });
   } catch (error) {
     console.error('Görev eklenemedi:', error);
-    showMessage(error.message, 'error');
+    showFormMessage(error.message, 'error');
   } finally {
     setSubmitLoading(false);
   }
@@ -107,63 +116,80 @@ async function createTask(event) {
 
 function handleTaskAction(event) {
   const actionButton = event.target.closest('[data-action]');
+
   if (!actionButton) {
     return;
   }
 
-  const action = actionButton.dataset.action;
+  const handlers = {
+    status: saveTaskStatus,
+    complete: completeTask,
+    edit: editTask,
+    delete: removeTask
+  };
 
-  if (action === 'status') {
-    updateTaskStatus(actionButton);
-  } else if (action === 'edit') {
-    updateTask(actionButton);
-  } else if (action === 'delete') {
-    deleteTask(actionButton);
-  }
+  handlers[actionButton.dataset.action]?.(actionButton);
 }
 
-async function updateTaskStatus(actionButton) {
+async function saveTaskStatus(actionButton) {
   const taskId = Number(actionButton.dataset.id);
   const statusSelect = document.querySelector(`#status-${taskId}`);
   const selectedStatus = statusSelect.value;
 
-  actionButton.disabled = true;
-  actionButton.textContent = 'Kaydediliyor...';
+  setActionLoading(actionButton, true, 'Kaydediliyor...');
 
   try {
-    const updatedTask = await requestJson(
-      `${API_URL}/${taskId}/status`,
-      {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ status: selectedStatus })
-      }
-    );
-
-    tasks = tasks.map(task => task.id === taskId ? updatedTask : task);
-    updateUI();
+    const updatedTask = await updateTaskStatusRequest(taskId, selectedStatus);
     setConnectionState(true);
-    showMessage(`“${updatedTask.title}” görevinin durumu güncellendi.`, 'success');
+    await loadTasks({
+      successMessage: `“${updatedTask.title}” görevinin durumu güncellendi.`,
+      showLoading: false
+    });
   } catch (error) {
     console.error('Durum güncellenemedi:', error);
-    actionButton.disabled = false;
-    actionButton.textContent = 'Durumu Kaydet';
-    showMessage(error.message, 'error');
+    showAppMessage(error.message, 'error');
+  } finally {
+    setActionLoading(actionButton, false);
   }
 }
 
-async function updateTask(actionButton) {
+async function completeTask(actionButton) {
   const taskId = Number(actionButton.dataset.id);
   const task = tasks.find(item => item.id === taskId);
 
   if (!task) {
-    showMessage('Güncellenecek görev bulunamadı.', 'error');
+    showAppMessage('Tamamlanacak görev bulunamadı.', 'error');
+    return;
+  }
+
+  setActionLoading(actionButton, true, 'Tamamlanıyor...');
+
+  try {
+    const updatedTask = await updateTaskStatusRequest(taskId, 'Tamamlandı');
+    setConnectionState(true);
+    await loadTasks({
+      successMessage: `“${updatedTask.title}” görevi tamamlandı.`,
+      showLoading: false
+    });
+  } catch (error) {
+    console.error('Görev tamamlanamadı:', error);
+    showAppMessage(error.message, 'error');
+  } finally {
+    setActionLoading(actionButton, false);
+  }
+}
+
+async function editTask(actionButton) {
+  const taskId = Number(actionButton.dataset.id);
+  const task = tasks.find(item => item.id === taskId);
+
+  if (!task) {
+    showAppMessage('Güncellenecek görev bulunamadı.', 'error');
     return;
   }
 
   const title = window.prompt('Yeni görev başlığını yazın:', task.title);
+
   if (title === null) {
     return;
   }
@@ -172,54 +198,49 @@ async function updateTask(actionButton) {
     'Yeni önceliği yazın (Düşük, Orta veya Yüksek):',
     task.priority
   );
+
   if (priority === null) {
     return;
   }
 
   if (!title.trim()) {
-    showMessage('Görev başlığı boş bırakılamaz.', 'error');
+    showAppMessage('Görev başlığı boş bırakılamaz.', 'error');
     return;
   }
 
   if (!['Düşük', 'Orta', 'Yüksek'].includes(priority)) {
-    showMessage('Öncelik Düşük, Orta veya Yüksek olmalıdır.', 'error');
+    showAppMessage('Öncelik Düşük, Orta veya Yüksek olmalıdır.', 'error');
     return;
   }
 
-  actionButton.disabled = true;
-  actionButton.textContent = 'Güncelleniyor...';
+  setActionLoading(actionButton, true, 'Güncelleniyor...');
 
   try {
-    const updatedTask = await requestJson(`${API_URL}/${taskId}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        title: title.trim(),
-        priority,
-        description: task.description
-      })
+    const updatedTask = await updateTaskRequest(taskId, {
+      title: title.trim(),
+      priority,
+      description: task.description
     });
 
-    tasks = tasks.map(item => item.id === taskId ? updatedTask : item);
-    updateUI();
     setConnectionState(true);
-    showMessage(`“${updatedTask.title}” görevi güncellendi.`, 'success');
+    await loadTasks({
+      successMessage: `“${updatedTask.title}” görevi güncellendi.`,
+      showLoading: false
+    });
   } catch (error) {
     console.error('Görev güncellenemedi:', error);
-    actionButton.disabled = false;
-    actionButton.textContent = 'Düzenle';
-    showMessage(error.message, 'error');
+    showAppMessage(error.message, 'error');
+  } finally {
+    setActionLoading(actionButton, false);
   }
 }
 
-async function deleteTask(actionButton) {
+async function removeTask(actionButton) {
   const taskId = Number(actionButton.dataset.id);
   const task = tasks.find(item => item.id === taskId);
 
   if (!task) {
-    showMessage('Silinecek görev bulunamadı.', 'error');
+    showAppMessage('Silinecek görev bulunamadı.', 'error');
     return;
   }
 
@@ -231,61 +252,21 @@ async function deleteTask(actionButton) {
     return;
   }
 
-  actionButton.disabled = true;
-  actionButton.textContent = 'Siliniyor...';
+  setActionLoading(actionButton, true, 'Siliniyor...');
 
   try {
-    await requestJson(`${API_URL}/${taskId}`, { method: 'DELETE' });
-
-    tasks = tasks.filter(item => item.id !== taskId);
-    updateUI();
+    await deleteTaskRequest(taskId);
     setConnectionState(true);
-    showMessage(`“${task.title}” görevi silindi.`, 'success');
+    await loadTasks({
+      successMessage: `“${task.title}” görevi silindi.`,
+      showLoading: false
+    });
   } catch (error) {
     console.error('Görev silinemedi:', error);
-    actionButton.disabled = false;
-    actionButton.textContent = 'Sil';
-    showMessage(error.message, 'error');
+    showAppMessage(error.message, 'error');
+  } finally {
+    setActionLoading(actionButton, false);
   }
-}
-
-async function requestJson(url, options = {}) {
-  let response;
-
-  try {
-    response = await fetch(url, options);
-  } catch {
-    throw new Error(
-      'Backend API’ye ulaşılamadı. TaskBoard.Web uygulamasının 5081 portunda çalıştığını kontrol edin.'
-    );
-  }
-
-  const data = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    throw new Error(getErrorMessage(data, response.status));
-  }
-
-  return data;
-}
-
-function getErrorMessage(data, statusCode) {
-  if (data?.errors) {
-    const validationMessages = Object.values(data.errors).flat();
-    if (validationMessages.length > 0) {
-      return validationMessages.join(' ');
-    }
-  }
-
-  if (data?.message) {
-    return data.message;
-  }
-
-  if (data?.title) {
-    return data.title;
-  }
-
-  return `API isteği tamamlanamadı (${statusCode}).`;
 }
 
 function renderTasks(items) {
@@ -308,6 +289,7 @@ function renderTasks(items) {
   tableBody.innerHTML = items.map(task => {
     const priorityClass = getPriorityClass(task.priority);
     const statusClass = getStatusClass(task.status);
+    const isCompleted = task.status === 'Tamamlandı';
 
     return `
       <tr>
@@ -332,6 +314,14 @@ function renderTasks(items) {
             </select>
             <button class="btn-action btn-status" type="button" data-action="status" data-id="${task.id}">
               Durumu Kaydet
+            </button>
+            <button
+              class="btn-action btn-complete"
+              type="button"
+              data-action="complete"
+              data-id="${task.id}"
+              ${isCompleted ? 'disabled' : ''}>
+              ${isCompleted ? 'Tamamlandı' : 'Tamamla'}
             </button>
             <div class="task-action-row">
               <button class="btn-action btn-edit" type="button" data-action="edit" data-id="${task.id}">
@@ -420,7 +410,9 @@ function formatDate(value) {
 function setConnectionState(isConnected) {
   connectionStatus.classList.toggle('is-connected', isConnected);
   connectionStatus.classList.toggle('is-disconnected', !isConnected);
-  connectionText.textContent = isConnected ? 'API bağlantısı aktif' : 'API bağlantısı kurulamadı';
+  connectionText.textContent = isConnected
+    ? 'API bağlantısı aktif'
+    : 'API bağlantısı kurulamadı';
 }
 
 function setSubmitLoading(isLoading) {
@@ -433,14 +425,33 @@ function setRefreshLoading(isLoading) {
   refreshButton.textContent = isLoading ? 'Yükleniyor...' : 'Yenile';
 }
 
-function showMessage(message, type = 'info') {
+function setActionLoading(button, isLoading, loadingText = '') {
+  if (!button.dataset.defaultText) {
+    button.dataset.defaultText = button.textContent.trim();
+  }
+
+  button.disabled = isLoading;
+  button.textContent = isLoading ? loadingText : button.dataset.defaultText;
+}
+
+function showAppMessage(message, type = 'info') {
   appMessage.textContent = message;
   appMessage.className = `app-message message-${type}`;
   appMessage.hidden = false;
 }
 
-function hideMessage() {
+function hideAppMessage() {
   appMessage.hidden = true;
+}
+
+function showFormMessage(message, type = 'info') {
+  formMessage.textContent = message;
+  formMessage.className = `form-message message-${type}`;
+  formMessage.hidden = false;
+}
+
+function hideFormMessage() {
+  formMessage.hidden = true;
 }
 
 function escapeHtml(value) {

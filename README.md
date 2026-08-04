@@ -138,3 +138,13 @@ JavaScript kod mimarisi modern frontend geliştirme prensiplerine göre güncell
 - API cevaplarında entity yerine `TaskResponse` DTO kullanılarak veritabanı modeli dış dünyadan ayrıldı.
 - `GET /api/tasks/{id}` endpointi tek bir görevi DTO biçiminde döndürüyor.
 - Frontend arayüzüne görev düzenleme ve silme işlemleri eklenerek CRUD akışı tamamlandı.
+
+## 🔄 Gün 16 - Frontend API Entegrasyonu ve Gerçek CRUD Ekranı
+- API çağrıları `js/apiClient.js` dosyasındaki ortak istemci fonksiyonlarına ayrıldı.
+- `getTasks`, `createTask`, `updateTask` ve `deleteTask` fonksiyonları gerçek HTTP metotlarıyla çalışıyor.
+- Sayfa açılışında görevler API üzerinden yükleniyor ve her işlem sonrasında liste yeniden çekiliyor.
+- Görev ekleme formu POST isteğiyle kayıt oluşturuyor; API hataları formun altında gösteriliyor.
+- Düzenleme, durum değiştirme, tamamlama ve silme işlemleri veritabanına yansıtılıyor.
+- Silme isteği gönderilmeden önce kullanıcıdan onay alınıyor.
+- İstek süresince ilgili buton devre dışı bırakılıyor ve yüklenme metni gösteriliyor.
+- Bağlantı, yükleme, başarı, hata ve boş liste durumları kullanıcıya açık biçimde bildiriliyor.

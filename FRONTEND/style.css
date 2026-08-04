@@ -279,6 +279,16 @@ textarea {
   font-weight: 600;
 }
 
+.form-message {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
 .message-info {
   color: #1849a9;
   border-color: #b2ccff;
@@ -409,6 +419,17 @@ textarea {
 
 .btn-action:hover {
   background: #dbe8ff;
+}
+
+.btn-complete {
+  margin-top: 7px;
+  color: #05603a;
+  border-color: #75e0a7;
+  background: #ecfdf3;
+}
+
+.btn-complete:hover {
+  background: #d1fadf;
 }
 
 .task-action-row {
