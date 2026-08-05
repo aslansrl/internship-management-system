@@ -1,9 +1,20 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="tr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Akıllı Staj Yönetim Sistemi | Görev Paneli</title>
+  <script>
+    (() => {
+      const frontendUrl = 'http://localhost:5500/FRONTEND/';
+      const isLiveServerPage = window.location.port === '5500'
+        && /^\/FRONTEND\/(?:index\.html)?$/i.test(window.location.pathname);
+
+      if (isLiveServerPage && window.location.href !== frontendUrl) {
+        window.location.replace(frontendUrl);
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,11 +23,19 @@
       <div class="header-brand">
         <p class="eyebrow">AKILLI STAJ YÖNETİM SİSTEMİ</p>
         <h1>Görev Paneli</h1>
-        <p>Frontend, gerçek CRUD işlemlerini API üzerinden veritabanına bağlıyor.</p>
       </div>
-      <div class="connection-status" id="connection-status" role="status">
-        <span class="status-dot" aria-hidden="true"></span>
-        <span id="connection-text">API bağlantısı kontrol ediliyor</span>
+      <div class="header-actions">
+        <div class="user-panel" id="user-panel" hidden>
+          <div class="user-details">
+            <span id="current-username">-</span>
+            <strong class="user-role" id="current-user-role">-</strong>
+          </div>
+          <button type="button" class="logout-button" id="logout-button">Çıkış Yap</button>
+        </div>
+        <div class="connection-status" id="connection-status" role="status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="connection-text">API bağlantısı kontrol ediliyor</span>
+        </div>
       </div>
     </div>
   </header>
@@ -44,7 +63,6 @@
     <div class="content-layout">
       <section class="card form-card" aria-labelledby="new-task-title">
         <div class="section-heading">
-          <p class="eyebrow">POST /api/tasks</p>
           <h2 id="new-task-title">Yeni Görev Ekle</h2>
           <p>Form gönderildiğinde görev doğrudan backend API'ye kaydedilir.</p>
         </div>
@@ -99,7 +117,6 @@
       <section class="card tasks-card" aria-labelledby="tasks-list-title">
         <div class="tasks-header">
           <div class="section-heading">
-            <p class="eyebrow">GET /api/tasks</p>
             <h2 id="tasks-list-title">Görevler</h2>
             <p>Görevler API üzerinden listelenir, güncellenir ve silinir.</p>
           </div>
@@ -108,7 +125,7 @@
           </button>
         </div>
 
-        <div class="filters" aria-label="Görev filtreleri">
+        <div class="filters" role="group" aria-label="Görev filtreleri">
           <div>
             <label for="filter-status">Durum</label>
             <select id="filter-status">

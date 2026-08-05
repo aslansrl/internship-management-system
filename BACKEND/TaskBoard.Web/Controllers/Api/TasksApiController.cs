@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TaskBoard.Web.Dtos;
 using TaskBoard.Web.Services;
@@ -5,6 +6,7 @@ using TaskBoard.Web.Services;
 namespace TaskBoard.Web.Controllers.Api;
 
 [ApiController]
+[Authorize]
 [Route("api/tasks")]
 public class TasksApiController(ITaskService taskService) : ControllerBase
 {
@@ -84,7 +86,9 @@ public class TasksApiController(ITaskService taskService) : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(
         int id,

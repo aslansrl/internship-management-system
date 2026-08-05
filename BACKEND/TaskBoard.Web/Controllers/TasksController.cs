@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TaskBoard.Web.Dtos;
 using TaskBoard.Web.Services;
@@ -5,6 +6,7 @@ using TaskBoard.Web.ViewModels;
 
 namespace TaskBoard.Web.Controllers;
 
+[Authorize]
 public class TasksController(ITaskService taskService) : Controller
 {
     public async Task<IActionResult> Index(

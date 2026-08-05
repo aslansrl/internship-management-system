@@ -1,4 +1,6 @@
-const API_BASE_URL = 'http://localhost:5081/api/tasks';
+const API_BASE_URL = 'http://localhost:5081/api';
+const LOGIN_URL = 'http://localhost:5081/Login';
+const FRONTEND_URL = 'http://localhost:5500/FRONTEND/';
 
 export class ApiError extends Error {
   constructor(message, statusCode = 0, details = null) {
@@ -16,6 +18,7 @@ async function request(path = '', options = {}) {
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       ...fetchOptions,
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         ...headers
@@ -47,6 +50,14 @@ async function request(path = '', options = {}) {
 }
 
 function getErrorMessage(data, statusCode) {
+  if (statusCode === 401) {
+    return 'Oturum bulunamadı. Görev panelini kullanmak için giriş yapmalısınız.';
+  }
+
+  if (statusCode === 403) {
+    return 'Bu işlem için Admin yetkisi gerekiyor.';
+  }
+
   if (data?.errors) {
     const validationMessages = Object.values(data.errors).flat();
 
@@ -67,32 +78,46 @@ function getErrorMessage(data, statusCode) {
 }
 
 export function getTasks() {
-  return request();
+  return request('/tasks');
 }
 
 export function createTask(task) {
-  return request('', {
+  return request('/tasks', {
     method: 'POST',
     body: JSON.stringify(task)
   });
 }
 
 export function updateTask(taskId, task) {
-  return request(`/${taskId}`, {
+  return request(`/tasks/${taskId}`, {
     method: 'PUT',
     body: JSON.stringify(task)
   });
 }
 
 export function updateTaskStatus(taskId, status) {
-  return request(`/${taskId}/status`, {
+  return request(`/tasks/${taskId}/status`, {
     method: 'PATCH',
     body: JSON.stringify({ status })
   });
 }
 
 export function deleteTask(taskId) {
-  return request(`/${taskId}`, {
+  return request(`/tasks/${taskId}`, {
     method: 'DELETE'
   });
+}
+
+export function getCurrentUser() {
+  return request('/auth/me');
+}
+
+export function logout() {
+  return request('/auth/logout', {
+    method: 'POST'
+  });
+}
+
+export function getLoginUrl(returnUrl = FRONTEND_URL) {
+  return `${LOGIN_URL}?returnUrl=${encodeURIComponent(returnUrl)}`;
 }

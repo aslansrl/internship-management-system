@@ -3,10 +3,14 @@ import {
   createTask as createTaskRequest,
   updateTask as updateTaskRequest,
   updateTaskStatus as updateTaskStatusRequest,
-  deleteTask as deleteTaskRequest
+  deleteTask as deleteTaskRequest,
+  getCurrentUser,
+  logout as logoutRequest,
+  getLoginUrl
 } from './js/apiClient.js';
 
 let tasks = [];
+let currentUser = null;
 
 const form = document.querySelector('#task-form');
 const titleInput = document.querySelector('#title');
@@ -31,6 +35,10 @@ const kpiProgress = document.querySelector('#kpi-progress');
 const kpiCompleted = document.querySelector('#kpi-completed');
 const connectionStatus = document.querySelector('#connection-status');
 const connectionText = document.querySelector('#connection-text');
+const userPanel = document.querySelector('#user-panel');
+const currentUsername = document.querySelector('#current-username');
+const currentUserRole = document.querySelector('#current-user-role');
+const logoutButton = document.querySelector('#logout-button');
 
 form.addEventListener('submit', handleCreateTask);
 refreshButton.addEventListener('click', () => loadTasks({
@@ -39,6 +47,54 @@ refreshButton.addEventListener('click', () => loadTasks({
 filterStatus.addEventListener('change', applyFilters);
 filterPriority.addEventListener('change', applyFilters);
 tableBody.addEventListener('click', handleTaskAction);
+logoutButton.addEventListener('click', handleLogout);
+
+async function initializeApp() {
+  setApplicationDisabled(true);
+  showAppMessage('Oturum ve API bağlantısı kontrol ediliyor...', 'info');
+
+  try {
+    currentUser = await getCurrentUser();
+    showCurrentUser();
+    setApplicationDisabled(false);
+    await loadTasks({ showLoading: false });
+  } catch (error) {
+    console.error('Oturum bilgisi alınamadı:', error);
+    tasks = [];
+    updateUI();
+    setConnectionState(false);
+    showAppMessage(error.message, 'error');
+
+    if (error.statusCode === 401) {
+      connectionText.textContent = 'Giriş gerekli';
+      window.setTimeout(() => {
+        window.location.assign(getLoginUrl());
+      }, 900);
+    }
+  }
+}
+
+function showCurrentUser() {
+  currentUsername.textContent = currentUser.username;
+  currentUserRole.textContent = currentUser.role;
+  currentUserRole.className = `user-role role-${currentUser.role.toLowerCase()}`;
+  userPanel.hidden = false;
+}
+
+async function handleLogout() {
+  logoutButton.disabled = true;
+  logoutButton.textContent = 'Çıkış yapılıyor...';
+
+  try {
+    await logoutRequest();
+    window.location.assign(getLoginUrl());
+  } catch (error) {
+    console.error('Çıkış yapılamadı:', error);
+    showAppMessage(error.message, 'error');
+    logoutButton.disabled = false;
+    logoutButton.textContent = 'Çıkış Yap';
+  }
+}
 
 async function loadTasks({ successMessage = '', showLoading = true } = {}) {
   setRefreshLoading(true);
@@ -236,6 +292,11 @@ async function editTask(actionButton) {
 }
 
 async function removeTask(actionButton) {
+  if (!currentUser?.canDelete) {
+    showAppMessage('Bu işlem için Admin yetkisi gerekiyor.', 'error');
+    return;
+  }
+
   const taskId = Number(actionButton.dataset.id);
   const task = tasks.find(item => item.id === taskId);
 
@@ -327,9 +388,11 @@ function renderTasks(items) {
               <button class="btn-action btn-edit" type="button" data-action="edit" data-id="${task.id}">
                 Düzenle
               </button>
-              <button class="btn-action btn-delete" type="button" data-action="delete" data-id="${task.id}">
-                Sil
-              </button>
+              ${currentUser?.canDelete ? `
+                <button class="btn-action btn-delete" type="button" data-action="delete" data-id="${task.id}">
+                  Sil
+                </button>
+              ` : ''}
             </div>
           </div>
         </td>
@@ -434,6 +497,15 @@ function setActionLoading(button, isLoading, loadingText = '') {
   button.textContent = isLoading ? loadingText : button.dataset.defaultText;
 }
 
+function setApplicationDisabled(isDisabled) {
+  form.querySelectorAll('input, select, textarea, button').forEach(element => {
+    element.disabled = isDisabled;
+  });
+  refreshButton.disabled = isDisabled;
+  filterStatus.disabled = isDisabled;
+  filterPriority.disabled = isDisabled;
+}
+
 function showAppMessage(message, type = 'info') {
   appMessage.textContent = message;
   appMessage.className = `app-message message-${type}`;
@@ -460,4 +532,4 @@ function escapeHtml(value) {
   return temporaryElement.innerHTML;
 }
 
-loadTasks();
+initializeApp();

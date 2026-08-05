@@ -66,6 +66,76 @@ textarea {
   font-size: 17px;
 }
 
+.header-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-end;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.user-panel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 9px 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+  background: rgba(6, 24, 63, 0.3);
+}
+
+.user-panel[hidden] {
+  display: none;
+}
+
+.user-details {
+  display: flex;
+  align-items: flex-end;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.user-role {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.role-admin {
+  color: #fff4e5;
+  background: rgba(247, 144, 9, 0.3);
+}
+
+.role-user {
+  color: #dcfae6;
+  background: rgba(18, 183, 106, 0.28);
+}
+
+.logout-button {
+  padding: 8px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 8px;
+  color: white;
+  background: rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.logout-button:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.logout-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
 .eyebrow {
   margin: 0;
   color: var(--primary);
@@ -439,6 +509,10 @@ textarea {
   margin-top: 7px;
 }
 
+.task-action-row .btn-edit:only-child {
+  grid-column: 1 / -1;
+}
+
 .btn-edit {
   color: #344054;
   border-color: #d0d5dd;
@@ -521,6 +595,16 @@ textarea {
 
   .header-content {
     padding-block: 34px;
+  }
+
+  .header-actions {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .user-panel,
+  .connection-status {
+    justify-content: space-between;
   }
 
   .dashboard-grid {

@@ -3,17 +3,28 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] | TaskBoard</title>
+    <title>@ViewData["Title"] | Staj Yönetim Sistemi</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
     <header class="site-header">
         <nav class="navbar container" aria-label="Ana menü">
-            <a class="brand" asp-controller="Home" asp-action="Index">TaskBoard</a>
+            <a class="brand" asp-controller="Home" asp-action="Index">Staj Yönetim Sistemi</a>
             <div class="nav-links">
                 <a asp-controller="Home" asp-action="Index">Ana Sayfa</a>
-                <a asp-controller="Tasks" asp-action="Index">Görevler</a>
-                <a asp-controller="Tasks" asp-action="Create">Yeni Görev</a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-controller="Tasks" asp-action="Index">Görevler</a>
+                    <a asp-controller="Tasks" asp-action="Create">Yeni Görev</a>
+                    <span class="nav-user">@User.Identity.Name · @(User.IsInRole("Admin") ? "Admin" : "User")</span>
+                    <form asp-controller="Login" asp-action="Logout" method="post" class="nav-logout-form">
+                        <button type="submit" class="nav-logout-button">Çıkış Yap</button>
+                    </form>
+                }
+                else
+                {
+                    <a asp-controller="Login" asp-action="Index">Giriş Yap</a>
+                }
             </div>
         </nav>
     </header>

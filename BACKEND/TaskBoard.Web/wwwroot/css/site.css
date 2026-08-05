@@ -56,6 +56,7 @@ body {
 
 .nav-links {
     display: flex;
+    align-items: center;
     gap: 8px;
 }
 
@@ -70,6 +71,34 @@ body {
 .nav-links a:hover {
     color: var(--primary);
     background: #eef4ff;
+}
+
+.nav-user {
+    padding: 7px 10px;
+    border-radius: 999px;
+    color: var(--primary-dark);
+    background: #eef4ff;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.nav-logout-form {
+    margin: 0;
+}
+
+.nav-logout-button {
+    padding: 9px 12px;
+    border: 1px solid #fda29b;
+    border-radius: 8px;
+    color: var(--danger);
+    background: #fef3f2;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+}
+
+.nav-logout-button:hover {
+    background: #fee4e2;
 }
 
 .page-content {
@@ -352,6 +381,128 @@ body {
     gap: 12px;
 }
 
+.login-shell {
+    min-height: calc(100vh - 220px);
+    display: grid;
+    place-items: center;
+}
+
+.login-card {
+    width: min(520px, 100%);
+    padding: 38px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--surface);
+    box-shadow: 0 16px 44px rgba(23, 43, 77, 0.12);
+}
+
+.login-intro h1,
+.access-denied-card h1 {
+    margin: 7px 0 10px;
+    font-size: clamp(28px, 5vw, 38px);
+}
+
+.login-intro > p:last-child,
+.access-denied-card > p {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.demo-account-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 24px 0;
+}
+
+.demo-account-list article {
+    padding: 14px;
+    display: grid;
+    gap: 7px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: #f9fafb;
+}
+
+.demo-account-list code {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.role-pill {
+    width: max-content;
+    padding: 4px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.role-pill.role-admin {
+    color: #93370d;
+    background: #fef0c7;
+}
+
+.role-pill.role-user {
+    color: #05603a;
+    background: #d1fadf;
+}
+
+.remember-control {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: -4px 0 20px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.remember-control input {
+    width: 17px;
+    height: 17px;
+}
+
+.login-button {
+    width: 100%;
+    margin-top: 0;
+}
+
+.demo-warning {
+    margin: 20px 0 0;
+    padding: 12px 14px;
+    border-left: 4px solid var(--warning);
+    color: #7a2e0e;
+    background: #fffaeb;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.access-denied-card {
+    max-width: 650px;
+    margin: 60px auto;
+    padding: 48px;
+    border: 1px solid #fda29b;
+    border-radius: 18px;
+    background: var(--surface);
+    box-shadow: 0 16px 44px rgba(23, 43, 77, 0.1);
+    text-align: center;
+}
+
+.access-denied-icon {
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 18px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: white;
+    background: var(--danger);
+    font-size: 28px;
+    font-weight: 800;
+}
+
 .submit-button {
     margin-top: 0;
 }
@@ -376,6 +527,11 @@ body {
         padding-block: 16px;
     }
 
+    .nav-links {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
     .hero-card {
         padding: 36px 24px;
     }
@@ -388,6 +544,15 @@ body {
 
     .form-card {
         padding: 24px 20px;
+    }
+
+    .login-card,
+    .access-denied-card {
+        padding: 28px 22px;
+    }
+
+    .demo-account-list {
+        grid-template-columns: 1fr;
     }
 
     .form-actions {

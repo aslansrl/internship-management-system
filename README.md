@@ -70,7 +70,7 @@ JavaScript kod mimarisi modern frontend geliştirme prensiplerine göre güncell
 - Ekleme, içeri aktarma ve durum güncelleme işlemlerinin tümü kalıcı veriye yansıtılıyor.
 
 ## 💻 Gün 09 - C# Temelleri ve Console Uygulaması
-- `backend/TaskBoard.Console` klasöründe .NET 8 console projesi oluşturuldu.
+- `BACKEND/TaskBoard.Console` klasöründe .NET 8 console projesi oluşturuldu.
 - Görevleri listeleme, yeni görev ekleme ve uygulamadan çıkma seçenekleri bulunan menü hazırlandı.
 - Görev başlığı ile düşük, orta veya yüksek öncelik bilgisi kullanıcıdan alınıyor.
 - Görevler yönergede istendiği gibi `List<string>` koleksiyonunda tutuluyor.
@@ -90,7 +90,7 @@ JavaScript kod mimarisi modern frontend geliştirme prensiplerine göre güncell
 - Console menüsüne açık görevleri listeleme ve görev tamamlama seçenekleri eklendi.
 
 ## 🌐 Gün 11 - ASP.NET Core MVC, Controller, View ve Routing
-- `backend/TaskBoard.Web` klasöründe .NET 8 ASP.NET Core MVC projesi oluşturuldu.
+- `BACKEND/TaskBoard.Web` klasöründe .NET 8 ASP.NET Core MVC projesi oluşturuldu.
 - `TasksController` içindeki `Index` action örnek görev listesini Razor view'a gönderiyor.
 - `Views/Tasks/Index.cshtml` dosyasında model tipi açıkça tanımlanarak görevler `foreach` ile yazdırılıyor.
 - Görev bulunmadığında kullanıcıya özel bir boş liste mesajı gösteriliyor.
@@ -140,7 +140,7 @@ JavaScript kod mimarisi modern frontend geliştirme prensiplerine göre güncell
 - Frontend arayüzüne görev düzenleme ve silme işlemleri eklenerek CRUD akışı tamamlandı.
 
 ## 🔄 Gün 16 - Frontend API Entegrasyonu ve Gerçek CRUD Ekranı
-- API çağrıları `js/apiClient.js` dosyasındaki ortak istemci fonksiyonlarına ayrıldı.
+- API çağrıları `FRONTEND/js/apiClient.js` dosyasındaki ortak istemci fonksiyonlarına ayrıldı.
 - `getTasks`, `createTask`, `updateTask` ve `deleteTask` fonksiyonları gerçek HTTP metotlarıyla çalışıyor.
 - Sayfa açılışında görevler API üzerinden yükleniyor ve her işlem sonrasında liste yeniden çekiliyor.
 - Görev ekleme formu POST isteğiyle kayıt oluşturuyor; API hataları formun altında gösteriliyor.
@@ -148,3 +148,16 @@ JavaScript kod mimarisi modern frontend geliştirme prensiplerine göre güncell
 - Silme isteği gönderilmeden önce kullanıcıdan onay alınıyor.
 - İstek süresince ilgili buton devre dışı bırakılıyor ve yüklenme metni gösteriliyor.
 - Bağlantı, yükleme, başarı, hata ve boş liste durumları kullanıcıya açık biçimde bildiriliyor.
+
+## 🔐 Gün 17 - Basit Kimlik Doğrulama, Yetki ve Kullanıcı Deneyimi
+- Cookie tabanlı demo giriş akışı ve `LoginController` eklendi.
+- Başarılı girişte kullanıcı adı ve rol bilgileri claim olarak oturum çerezine yazılıyor.
+- Görev ekranları ile API endpointleri giriş yapmış kullanıcılarla sınırlandırıldı.
+- `DELETE /api/tasks/{id}` endpointi hem arayüzden hem backend tarafında yalnızca `Admin` rolüne açıldı.
+- Normal kullanıcı için silme düğmesi oluşturulmuyor; yetkisiz API denemesi `403 Forbidden` döndürüyor.
+- Frontend istekleri kimlik doğrulama çerezini `credentials: 'include'` ile API'ye gönderiyor.
+- Giriş sonrası yönlendirmede açık frontend adresi korunuyor; proje kökünden sunulduğunda `/FRONTEND/` yolu kaybolmuyor.
+- Kullanıcı adı, rol rozeti, çıkış düğmesi ve anlaşılır giriş/yetki mesajları arayüze eklendi.
+- Demo hesaplar: `admin / Admin123!` ve `user / User123!`.
+
+> Bu kimlik doğrulama yapısı yalnızca eğitim ve demo içindir.
