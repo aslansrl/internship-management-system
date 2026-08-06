@@ -74,6 +74,21 @@ textarea {
   gap: 10px;
 }
 
+.home-button {
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 8px;
+  color: white;
+  background: rgba(255, 255, 255, 0.12);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.home-button:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
 .user-panel {
   display: flex;
   align-items: center;
@@ -357,6 +372,17 @@ textarea {
   font-size: 13px;
   font-weight: 600;
   line-height: 1.45;
+}
+
+.message-source {
+  display: inline-block;
+  margin-right: 7px;
+  padding: 2px 7px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 .message-info {

@@ -59,11 +59,11 @@ async function initializeApp() {
     setApplicationDisabled(false);
     await loadTasks({ showLoading: false });
   } catch (error) {
-    console.error('Oturum bilgisi alınamadı:', error);
+    logClientError('Oturum bilgisi alınamadı', error);
     tasks = [];
     updateUI();
     setConnectionState(false);
-    showAppMessage(error.message, 'error');
+    showAppMessage(error.message, 'error', getErrorSource(error));
 
     if (error.statusCode === 401) {
       connectionText.textContent = 'Giriş gerekli';
@@ -89,8 +89,8 @@ async function handleLogout() {
     await logoutRequest();
     window.location.assign(getLoginUrl());
   } catch (error) {
-    console.error('Çıkış yapılamadı:', error);
-    showAppMessage(error.message, 'error');
+    logClientError('Çıkış yapılamadı', error);
+    showAppMessage(error.message, 'error', getErrorSource(error));
     logoutButton.disabled = false;
     logoutButton.textContent = 'Çıkış Yap';
   }
@@ -122,11 +122,11 @@ async function loadTasks({ successMessage = '', showLoading = true } = {}) {
 
     return true;
   } catch (error) {
-    console.error('Görevler yüklenemedi:', error);
+    logClientError('Görevler yüklenemedi', error);
     tasks = [];
     updateUI();
     setConnectionState(false);
-    showAppMessage(error.message, 'error');
+    showAppMessage(error.message, 'error', getErrorSource(error));
     return false;
   } finally {
     setRefreshLoading(false);
@@ -143,9 +143,11 @@ async function handleCreateTask(event) {
     description: descriptionInput.value.trim()
   };
 
-  if (!payload.title) {
-    showFormMessage('Görev başlığı boş bırakılamaz.', 'error');
-    titleInput.focus();
+  const validationError = validateTaskForm(payload);
+
+  if (validationError) {
+    showFormMessage(validationError.message, 'error', 'Frontend doğrulaması');
+    validationError.field.focus();
     return;
   }
 
@@ -163,8 +165,8 @@ async function handleCreateTask(event) {
       showLoading: false
     });
   } catch (error) {
-    console.error('Görev eklenemedi:', error);
-    showFormMessage(error.message, 'error');
+    logClientError('Görev eklenemedi', error);
+    showFormMessage(error.message, 'error', getErrorSource(error));
   } finally {
     setSubmitLoading(false);
   }
@@ -202,8 +204,8 @@ async function saveTaskStatus(actionButton) {
       showLoading: false
     });
   } catch (error) {
-    console.error('Durum güncellenemedi:', error);
-    showAppMessage(error.message, 'error');
+    logClientError('Durum güncellenemedi', error);
+    showAppMessage(error.message, 'error', getErrorSource(error));
   } finally {
     setActionLoading(actionButton, false);
   }
@@ -228,8 +230,8 @@ async function completeTask(actionButton) {
       showLoading: false
     });
   } catch (error) {
-    console.error('Görev tamamlanamadı:', error);
-    showAppMessage(error.message, 'error');
+    logClientError('Görev tamamlanamadı', error);
+    showAppMessage(error.message, 'error', getErrorSource(error));
   } finally {
     setActionLoading(actionButton, false);
   }
@@ -284,8 +286,8 @@ async function editTask(actionButton) {
       showLoading: false
     });
   } catch (error) {
-    console.error('Görev güncellenemedi:', error);
-    showAppMessage(error.message, 'error');
+    logClientError('Görev güncellenemedi', error);
+    showAppMessage(error.message, 'error', getErrorSource(error));
   } finally {
     setActionLoading(actionButton, false);
   }
@@ -323,8 +325,8 @@ async function removeTask(actionButton) {
       showLoading: false
     });
   } catch (error) {
-    console.error('Görev silinemedi:', error);
-    showAppMessage(error.message, 'error');
+    logClientError('Görev silinemedi', error);
+    showAppMessage(error.message, 'error', getErrorSource(error));
   } finally {
     setActionLoading(actionButton, false);
   }
@@ -506,20 +508,84 @@ function setApplicationDisabled(isDisabled) {
   filterPriority.disabled = isDisabled;
 }
 
-function showAppMessage(message, type = 'info') {
-  appMessage.textContent = message;
-  appMessage.className = `app-message message-${type}`;
-  appMessage.hidden = false;
+function validateTaskForm(payload) {
+  if (!payload.title) {
+    return {
+      message: 'Görev başlığı boş bırakılamaz.',
+      field: titleInput
+    };
+  }
+
+  if (payload.title.length > 80) {
+    return {
+      message: 'Görev başlığı en fazla 80 karakter olabilir.',
+      field: titleInput
+    };
+  }
+
+  if (!['Düşük', 'Orta', 'Yüksek'].includes(payload.priority)) {
+    return {
+      message: 'Düşük, Orta veya Yüksek önceliklerinden birini seçin.',
+      field: prioritySelect
+    };
+  }
+
+  if (payload.description.length > 500) {
+    return {
+      message: 'Açıklama en fazla 500 karakter olabilir.',
+      field: descriptionInput
+    };
+  }
+
+  return null;
+}
+
+function getErrorSource(error) {
+  const sources = {
+    'backend-validation': 'Backend doğrulaması',
+    authorization: 'Yetkilendirme',
+    'not-found': 'API yanıtı',
+    server: 'Güvenli sunucu hatası',
+    network: 'Bağlantı hatası'
+  };
+
+  return sources[error?.category] ?? 'API hatası';
+}
+
+function logClientError(context, error) {
+  console.warn(context, {
+    statusCode: error?.statusCode ?? 0,
+    category: error?.category ?? 'client',
+    message: error?.message ?? 'Bilinmeyen hata',
+    traceId: error?.traceId ?? null
+  });
+}
+
+function setMessage(element, message, type, source = '') {
+  element.replaceChildren();
+
+  if (source) {
+    const sourceLabel = document.createElement('strong');
+    sourceLabel.className = 'message-source';
+    sourceLabel.textContent = source;
+    element.append(sourceLabel);
+  }
+
+  element.append(document.createTextNode(message));
+  element.className = `${element === appMessage ? 'app-message' : 'form-message'} message-${type}`;
+  element.hidden = false;
+}
+
+function showAppMessage(message, type = 'info', source = '') {
+  setMessage(appMessage, message, type, source);
 }
 
 function hideAppMessage() {
   appMessage.hidden = true;
 }
 
-function showFormMessage(message, type = 'info') {
-  formMessage.textContent = message;
-  formMessage.className = `form-message message-${type}`;
-  formMessage.hidden = false;
+function showFormMessage(message, type = 'info', source = '') {
+  setMessage(formMessage, message, type, source);
 }
 
 function hideFormMessage() {

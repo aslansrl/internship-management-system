@@ -161,3 +161,13 @@ JavaScript kod mimarisi modern frontend geliştirme prensiplerine göre güncell
 - Demo hesaplar: `admin / Admin123!` ve `user / User123!`.
 
 > Bu kimlik doğrulama yapısı yalnızca eğitim ve demo içindir.
+
+## 🛡️ Gün 18 - Hata Yönetimi, Loglama, Validasyon ve Güvenli Kod
+- Global exception handler ile beklenmeyen backend hataları tek noktadan yakalanıyor.
+- API hata cevapları `ProblemDetails` biçiminde; `400`, `401`, `403`, `404` ve `500` durumları tutarlı mesajlar döndürüyor.
+- Beklenmeyen `500` cevaplarında exception mesajı veya stack trace kullanıcıya gönderilmiyor; yalnızca güvenli açıklama ve takip kimliği bulunuyor.
+- Görev servisinde başlık, açıklama, öncelik, durum ve kimlik kuralları guard clause metotlarıyla tekrar doğrulanıyor.
+- Başlık ve açıklama değerleri veritabanına yazılmadan önce kırpılıyor.
+- Create, update, status update ve delete işlemleri `ILogger` ile anlamlı, parametreli mesajlar olarak kaydediliyor.
+- Frontend doğrulaması ile backend/API hata mesajları arayüzde ayrı kaynak etiketleriyle gösteriliyor.
+- Yetkilendirme ve bağlantı hataları kullanıcıya teknik ayrıntı içermeyen sade Türkçe mesajlarla bildiriliyor.

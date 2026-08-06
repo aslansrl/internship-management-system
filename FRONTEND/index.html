@@ -4,17 +4,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Akıllı Staj Yönetim Sistemi | Görev Paneli</title>
-  <script>
-    (() => {
-      const frontendUrl = 'http://localhost:5500/FRONTEND/';
-      const isLiveServerPage = window.location.port === '5500'
-        && /^\/FRONTEND\/(?:index\.html)?$/i.test(window.location.pathname);
-
-      if (isLiveServerPage && window.location.href !== frontendUrl) {
-        window.location.replace(frontendUrl);
-      }
-    })();
-  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -23,8 +12,10 @@
       <div class="header-brand">
         <p class="eyebrow">AKILLI STAJ YÖNETİM SİSTEMİ</p>
         <h1>Görev Paneli</h1>
+        <p>Frontend, gerçek CRUD işlemlerini API üzerinden veritabanına bağlıyor.</p>
       </div>
       <div class="header-actions">
+        <a class="home-button" href="/">Ana Sayfa</a>
         <div class="user-panel" id="user-panel" hidden>
           <div class="user-details">
             <span id="current-username">-</span>
@@ -67,7 +58,7 @@
           <p>Form gönderildiğinde görev doğrudan backend API'ye kaydedilir.</p>
         </div>
 
-        <form id="task-form" class="form-layout">
+        <form id="task-form" class="form-layout" novalidate>
           <div class="form-group">
             <label for="title">Görev Başlığı</label>
             <input

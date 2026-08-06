@@ -10,8 +10,7 @@ using TaskBoard.Web.ViewModels;
 namespace TaskBoard.Web.Controllers;
 
 public sealed class LoginController(
-    IOptions<DemoUserOptions> demoUserOptions,
-    IConfiguration configuration) : Controller
+    IOptions<DemoUserOptions> demoUserOptions) : Controller
 {
     [AllowAnonymous]
     [HttpGet("/Login")]
@@ -94,28 +93,6 @@ public sealed class LoginController(
             return LocalRedirect(returnUrl);
         }
 
-        string frontendUrl = configuration["Frontend:BaseUrl"]
-            ?? "http://localhost:5500/FRONTEND/";
-
-        if (IsAllowedFrontendUrl(returnUrl, frontendUrl))
-        {
-            return Redirect(returnUrl!);
-        }
-
-        return Redirect(frontendUrl);
-    }
-
-    private static bool IsAllowedFrontendUrl(string? returnUrl, string frontendUrl)
-    {
-        if (!Uri.TryCreate(returnUrl, UriKind.Absolute, out Uri? returnUri) ||
-            !Uri.TryCreate(frontendUrl, UriKind.Absolute, out Uri? frontendUri))
-        {
-            return false;
-        }
-
-        return string.Equals(
-            returnUri.GetLeftPart(UriPartial.Authority),
-            frontendUri.GetLeftPart(UriPartial.Authority),
-            StringComparison.OrdinalIgnoreCase);
+        return LocalRedirect("/FRONTEND/");
     }
 }

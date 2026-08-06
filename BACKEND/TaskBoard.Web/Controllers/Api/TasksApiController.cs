@@ -103,9 +103,15 @@ public class TasksApiController(ITaskService taskService) : ControllerBase
 
     private NotFoundObjectResult TaskNotFound(int id)
     {
-        return NotFound(new
+        var problemDetails = new ProblemDetails
         {
-            message = $"{id} numaralı görev bulunamadı."
-        });
+            Status = StatusCodes.Status404NotFound,
+            Title = "Görev bulunamadı.",
+            Detail = $"{id} numaralı görev bulunamadı.",
+            Instance = HttpContext.Request.Path
+        };
+        problemDetails.Extensions["traceId"] = HttpContext.TraceIdentifier;
+
+        return NotFound(problemDetails);
     }
 }

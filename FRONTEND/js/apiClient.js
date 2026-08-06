@@ -1,13 +1,15 @@
-const API_BASE_URL = 'http://localhost:5081/api';
-const LOGIN_URL = 'http://localhost:5081/Login';
-const FRONTEND_URL = 'http://localhost:5500/FRONTEND/';
+const API_BASE_URL = '/api';
+const LOGIN_URL = '/Login';
+const FRONTEND_URL = '/FRONTEND/';
 
 export class ApiError extends Error {
-  constructor(message, statusCode = 0, details = null) {
+  constructor(message, statusCode = 0, details = null, category = 'api') {
     super(message);
     this.name = 'ApiError';
     this.statusCode = statusCode;
     this.details = details;
+    this.category = category;
+    this.traceId = details?.traceId ?? null;
   }
 }
 
@@ -26,9 +28,10 @@ async function request(path = '', options = {}) {
     });
   } catch (error) {
     throw new ApiError(
-      'Backend API’ye ulaşılamadı. TaskBoard.Web uygulamasının 5081 portunda çalıştığını kontrol edin.',
+      'Backend API’ye ulaşılamadı. Staj Yönetim Sistemi uygulamasının 5500 portunda çalıştığını kontrol edin.',
       0,
-      error
+      null,
+      'network'
     );
   }
 
@@ -42,7 +45,8 @@ async function request(path = '', options = {}) {
     throw new ApiError(
       getErrorMessage(data, response.status),
       response.status,
-      data
+      data,
+      getErrorCategory(response.status)
     );
   }
 
@@ -58,6 +62,10 @@ function getErrorMessage(data, statusCode) {
     return 'Bu işlem için Admin yetkisi gerekiyor.';
   }
 
+  if (statusCode >= 500) {
+    return 'Beklenmeyen bir sunucu hatası oluştu. Lütfen daha sonra tekrar deneyin.';
+  }
+
   if (data?.errors) {
     const validationMessages = Object.values(data.errors).flat();
 
@@ -66,15 +74,39 @@ function getErrorMessage(data, statusCode) {
     }
   }
 
-  if (data?.message) {
-    return data.message;
+  if (data?.detail) {
+    return data.detail;
   }
 
   if (data?.title) {
     return data.title;
   }
 
+  if (data?.message) {
+    return data.message;
+  }
+
   return `API isteği tamamlanamadı (${statusCode}).`;
+}
+
+function getErrorCategory(statusCode) {
+  if (statusCode === 400) {
+    return 'backend-validation';
+  }
+
+  if (statusCode === 401 || statusCode === 403) {
+    return 'authorization';
+  }
+
+  if (statusCode === 404) {
+    return 'not-found';
+  }
+
+  if (statusCode >= 500) {
+    return 'server';
+  }
+
+  return 'api';
 }
 
 export function getTasks() {

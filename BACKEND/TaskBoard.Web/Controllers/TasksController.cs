@@ -37,14 +37,24 @@ public class TasksController(ITaskService taskService) : Controller
             return View(model);
         }
 
-        TaskResponse task = await taskService.CreateAsync(
-            new CreateTaskRequest
-            {
-                Title = model.Title,
-                Priority = model.Priority,
-                Description = model.Description
-            },
-            cancellationToken);
+        TaskResponse task;
+
+        try
+        {
+            task = await taskService.CreateAsync(
+                new CreateTaskRequest
+                {
+                    Title = model.Title,
+                    Priority = model.Priority,
+                    Description = model.Description
+                },
+                cancellationToken);
+        }
+        catch (ArgumentException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            return View(model);
+        }
 
         TempData["SuccessMessage"] = $"“{task.Title}” görevi başarıyla eklendi.";
 
