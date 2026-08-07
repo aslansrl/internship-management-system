@@ -248,7 +248,6 @@ set ConnectionStrings__DefaultConnection=Data Source=C:\staj-yonetim\data\taskbo
 ## Publish Alma
 
 Framework-dependent publish çıktısı oluşturmak için:
-
 ```bash
 dotnet publish BACKEND/TaskBoard.Web/TaskBoard.Web.csproj --configuration Release --output PUBLISH
 ```
