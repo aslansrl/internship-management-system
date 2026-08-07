@@ -51,27 +51,14 @@ public class TaskService(
         CreateTaskRequest request,
         CancellationToken cancellationToken = default)
     {
-        if (request is null)
-        {
-            throw new ArgumentException("Görev bilgileri zorunludur.");
-        }
-
-        string title = NormalizeTitle(request.Title);
-        string priority = NormalizePriority(request.Priority);
-        string description = NormalizeDescription(request.Description);
+        TaskInput input = NormalizeCreateRequest(request);
 
         logger.LogInformation(
             "Yeni görev oluşturuluyor. Title: {Title}, Priority: {Priority}",
-            title,
-            priority);
+            input.Title,
+            input.Priority);
 
-        var task = new TaskItem
-        {
-            Title = title,
-            Description = description,
-            Priority = priority,
-            Status = "Açık"
-        };
+        TaskItem task = CreateTaskItem(input);
 
         dbContext.TaskItems.Add(task);
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -90,14 +77,7 @@ public class TaskService(
         CancellationToken cancellationToken = default)
     {
         EnsureValidId(id);
-        if (request is null)
-        {
-            throw new ArgumentException("Görev bilgileri zorunludur.");
-        }
-
-        string title = NormalizeTitle(request.Title);
-        string priority = NormalizePriority(request.Priority);
-        string description = NormalizeDescription(request.Description);
+        TaskInput input = NormalizeUpdateRequest(request);
 
         TaskItem? task = await FindTaskAsync(id, cancellationToken);
 
@@ -110,12 +90,10 @@ public class TaskService(
         logger.LogInformation(
             "Görev güncelleniyor. TaskId: {TaskId}, Title: {Title}, Priority: {Priority}",
             id,
-            title,
-            priority);
+            input.Title,
+            input.Priority);
 
-        task.Title = title;
-        task.Priority = priority;
-        task.Description = description;
+        ApplyTaskInput(task, input);
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
@@ -248,6 +226,51 @@ public class TaskService(
         return normalizedDescription;
     }
 
+    private static TaskInput NormalizeCreateRequest(CreateTaskRequest? request)
+    {
+        if (request is null)
+        {
+            throw new ArgumentException("Görev bilgileri zorunludur.");
+        }
+
+        return NormalizeTaskInput(request.Title, request.Priority, request.Description);
+    }
+
+    private static TaskInput NormalizeUpdateRequest(UpdateTaskRequest? request)
+    {
+        if (request is null)
+        {
+            throw new ArgumentException("Görev bilgileri zorunludur.");
+        }
+
+        return NormalizeTaskInput(request.Title, request.Priority, request.Description);
+    }
+
+    private static TaskInput NormalizeTaskInput(
+        string? title,
+        string? priority,
+        string? description)
+    {
+        return new TaskInput(
+            NormalizeTitle(title),
+            NormalizePriority(priority),
+            NormalizeDescription(description));
+    }
+
+    private static TaskItem CreateTaskItem(TaskInput input)
+    {
+        var task = new TaskItem { Status = "Açık" };
+        ApplyTaskInput(task, input);
+        return task;
+    }
+
+    private static void ApplyTaskInput(TaskItem task, TaskInput input)
+    {
+        task.Title = input.Title;
+        task.Priority = input.Priority;
+        task.Description = input.Description;
+    }
+
     private Task<TaskItem?> FindTaskAsync(
         int id,
         CancellationToken cancellationToken)
@@ -255,4 +278,9 @@ public class TaskService(
         return dbContext.TaskItems
             .FirstOrDefaultAsync(task => task.Id == id, cancellationToken);
     }
+
+    private readonly record struct TaskInput(
+        string Title,
+        string Priority,
+        string Description);
 }

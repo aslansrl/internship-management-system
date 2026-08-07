@@ -1,20 +1,8 @@
-# .NET derleme çıktıları
-bin/
-obj/
-
-# Visual Studio
-.vs/
-*.user
-*.suo
-
-# SQLite veritabanı
+**/bin/
+**/obj/
 *.db
 *.db-shm
 *.db-wal
-
-# Frontend
-node_modules/
-
-# Sistem dosyaları
-.DS_Store
-Thumbs.db
+BACKEND/TaskBoard.Web/appsettings.Production.json
+PUBLISH/*
+!PUBLISH/README.md

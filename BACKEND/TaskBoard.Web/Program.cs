@@ -9,14 +9,6 @@ using TaskBoard.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Uygulamanin tamamini tek bir adreste sun. Ortam degiskenlerinde veya
-// eski calistirma profillerinde farkli bir port bulunsa bile MVC sayfalari,
-// FRONTEND paneli ve API ayni Kestrel sunucusunda 5500 portunda kalir.
-builder.WebHost.ConfigureKestrel(options =>
-{
-    options.ListenLocalhost(5500);
-});
-
 builder.Services.AddControllersWithViews();
 builder.Services.Configure<ApiBehaviorOptions>(options =>
 {
@@ -123,13 +115,20 @@ builder.Services.AddScoped<ITaskService, TaskService>();
 
 var app = builder.Build();
 
-string frontendPath = Path.GetFullPath(
+string sourceFrontendPath = Path.GetFullPath(
     Path.Combine(app.Environment.ContentRootPath, "..", "..", "FRONTEND"));
+string publishedFrontendPath = Path.Combine(
+    app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"),
+    "FRONTEND");
+string frontendPath = Directory.Exists(sourceFrontendPath)
+    ? sourceFrontendPath
+    : publishedFrontendPath;
 
 if (!Directory.Exists(frontendPath))
 {
     throw new DirectoryNotFoundException(
-        $"FRONTEND klasörü bulunamadı: {frontendPath}");
+        $"FRONTEND klasörü bulunamadı. Kontrol edilen yollar: " +
+        $"{sourceFrontendPath}, {publishedFrontendPath}");
 }
 
 using (IServiceScope scope = app.Services.CreateScope())
@@ -153,9 +152,7 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// FRONTEND klasörü ayrı bir Live Server yerine ASP.NET Core tarafından
-// aynı 5500 portunda sunulur. Görev panelinin dosyaları giriş yapılmadan
-// indirilemesin diye fiziksel dosya sunucusundan önce oturum kontrol edilir.
+
 app.Use(async (context, next) =>
 {
     if (context.Request.Path.StartsWithSegments("/FRONTEND") &&
