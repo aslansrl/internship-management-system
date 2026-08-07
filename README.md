@@ -253,26 +253,3 @@ Framework-dependent publish çıktısı oluşturmak için:
 dotnet publish BACKEND/TaskBoard.Web/TaskBoard.Web.csproj --configuration Release --output PUBLISH
 ```
 
-## Kod Review Kontrol Listesi
-
-- [X] Metot ve değişken adları sorumluluğu açıkça anlatıyor.
-- [X] Controller yalnızca HTTP akışını, service iş kurallarını yönetiyor.
-- [X] Tekrar eden kod ortak ve küçük metotlara ayrılmış.
-- [X] Nullable değerler ve iptal tokenları doğru ele alınmış.
-- [X] Kullanıcı girdisi hem DTO hem service katmanında doğrulanıyor.
-- [ ] SQL/connection string/parola gibi gizli bilgiler kaynak koda yazılmamış.
-- [X] Hata cevapları stack trace veya teknik ayrıntı sızdırmıyor.
-- [ ] Log mesajları parametreli ve hassas veri içermiyor.
-- [X] Yeni davranış için olumlu ve olumsuz test senaryoları bulunuyor.
-- [X] Build warningleri ve test sonuçları commit öncesinde gözden geçirilmiş.
-- [X] Ana sayfa, giriş, görev paneli ve API istekleri yalnızca `5500` portunu kullanıyor.
-- [X] README ve deployment kontrol listesi yapılan değişiklikle uyumlu.
-
-## Bilinen Eksikler
-
-- Demo kullanıcıları yapılandırma dosyasından okunuyor; gerçek kullanıcı veritabanı ve parola hashleme henüz yok.
-- SQLite tek sunuculu demo için yeterli, çoklu sunucu ve yüksek trafik senaryoları için uygun değil.
-- Otomatik testler şimdilik service katmanını kapsıyor; controller, kimlik doğrulama ve gerçek tarayıcı testleri ayrı .NET test projesinde bulunmuyor.
-- Dosya yükleme, bildirim, takvim ve danışman onay akışları proje hedefinde olsa da henüz uygulanmadı.
-- Production sağlık kontrolü, merkezi loglama, HTTPS sertifika yönetimi, yedekleme ve geri dönüş otomasyonu tamamlanmadı.
-- Derlenmiş publish dosyaları Git'e eklenmez; hedef bilgisayarda `dotnet publish` komutuyla yeniden üretilir.
