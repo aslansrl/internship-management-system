@@ -9,15 +9,38 @@ public class TaskService(
     TaskBoardDbContext dbContext,
     ILogger<TaskService> logger) : ITaskService
 {
+    private static readonly int[] AllowedPageSizes = [5, 10, 20];
     private static readonly string[] AllowedPriorities = ["Düşük", "Orta", "Yüksek"];
     private static readonly string[] AllowedStatuses = ["Açık", "Devam Ediyor", "Tamamlandı"];
 
-    public async Task<IReadOnlyList<TaskResponse>> GetAllAsync(
+    public async Task<TaskPageResponse> GetAllAsync(
+        TaskQuery query,
         CancellationToken cancellationToken = default)
     {
-        return await dbContext.TaskItems
-            .AsNoTracking()
-            .OrderByDescending(task => task.Id)
+        ValidatedTaskQuery validatedQuery = ValidateQuery(query);
+        IQueryable<TaskItem> filteredQuery = ApplyFilters(
+            dbContext.TaskItems.AsNoTracking(),
+            validatedQuery);
+
+        int totalCount = await filteredQuery.CountAsync(cancellationToken);
+        int totalPages = totalCount == 0
+            ? 0
+            : (int)Math.Ceiling(totalCount / (double)validatedQuery.PageSize);
+        int requestedPage = totalPages == 0
+            ? 1
+            : Math.Min(validatedQuery.Page, totalPages);
+
+        IQueryable<TaskItem> orderedQuery = validatedQuery.SortOrder == "asc"
+            ? filteredQuery
+                .OrderBy(task => task.CreatedAt)
+                .ThenBy(task => task.Id)
+            : filteredQuery
+                .OrderByDescending(task => task.CreatedAt)
+                .ThenByDescending(task => task.Id);
+
+        List<TaskResponse> items = await orderedQuery
+            .Skip((requestedPage - 1) * validatedQuery.PageSize)
+            .Take(validatedQuery.PageSize)
             .Select(task => new TaskResponse(
                 task.Id,
                 task.Title,
@@ -26,6 +49,16 @@ public class TaskService(
                 task.Status,
                 task.CreatedAt))
             .ToListAsync(cancellationToken);
+
+        TaskSummaryResponse summary = await GetSummaryAsync(cancellationToken);
+
+        return new TaskPageResponse(
+            items,
+            requestedPage,
+            validatedQuery.PageSize,
+            totalCount,
+            totalPages,
+            summary);
     }
 
     public async Task<TaskResponse?> GetByIdAsync(
@@ -54,8 +87,7 @@ public class TaskService(
         TaskInput input = NormalizeCreateRequest(request);
 
         logger.LogInformation(
-            "Yeni görev oluşturuluyor. Title: {Title}, Priority: {Priority}",
-            input.Title,
+            "Yeni görev oluşturuluyor. Priority: {Priority}",
             input.Priority);
 
         TaskItem task = CreateTaskItem(input);
@@ -63,10 +95,7 @@ public class TaskService(
         dbContext.TaskItems.Add(task);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        logger.LogInformation(
-            "Görev oluşturuldu. TaskId: {TaskId}, Title: {Title}",
-            task.Id,
-            task.Title);
+        logger.LogInformation("Görev oluşturuldu. TaskId: {TaskId}", task.Id);
 
         return TaskResponse.FromModel(task);
     }
@@ -88,9 +117,8 @@ public class TaskService(
         }
 
         logger.LogInformation(
-            "Görev güncelleniyor. TaskId: {TaskId}, Title: {Title}, Priority: {Priority}",
+            "Görev güncelleniyor. TaskId: {TaskId}, Priority: {Priority}",
             id,
-            input.Title,
             input.Priority);
 
         ApplyTaskInput(task, input);
@@ -152,10 +180,7 @@ public class TaskService(
             return false;
         }
 
-        logger.LogInformation(
-            "Görev siliniyor. TaskId: {TaskId}, Title: {Title}",
-            id,
-            task.Title);
+        logger.LogInformation("Görev siliniyor. TaskId: {TaskId}", id);
 
         dbContext.TaskItems.Remove(task);
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -171,6 +196,116 @@ public class TaskService(
         {
             throw new ArgumentException("Görev kimliği pozitif bir sayı olmalıdır.");
         }
+    }
+
+    private static ValidatedTaskQuery ValidateQuery(TaskQuery? query)
+    {
+        if (query is null)
+        {
+            throw new ArgumentException("Sorgu bilgileri zorunludur.");
+        }
+
+        if (query.Page < 1)
+        {
+            throw new ArgumentException("Sayfa numarası 1 veya daha büyük olmalıdır.");
+        }
+
+        if (!AllowedPageSizes.Contains(query.PageSize))
+        {
+            throw new ArgumentException("Sayfa boyutu 5, 10 veya 20 olmalıdır.");
+        }
+
+        string? status = NormalizeOptionalFilter(
+            query.Status,
+            AllowedStatuses,
+            "Durum Açık, Devam Ediyor veya Tamamlandı olmalıdır.");
+        string? priority = NormalizeOptionalFilter(
+            query.Priority,
+            AllowedPriorities,
+            "Öncelik Düşük, Orta veya Yüksek olmalıdır.");
+        string sortOrder = query.SortOrder?.Trim().ToLowerInvariant() ?? "desc";
+
+        if (sortOrder is not ("asc" or "desc"))
+        {
+            throw new ArgumentException("Sıralama asc veya desc olmalıdır.");
+        }
+
+        string? search = string.IsNullOrWhiteSpace(query.Search)
+            ? null
+            : query.Search.Trim();
+
+        if (search?.Length > 80)
+        {
+            throw new ArgumentException("Arama metni en fazla 80 karakter olabilir.");
+        }
+
+        return new ValidatedTaskQuery(
+            search,
+            status,
+            priority,
+            query.Page,
+            query.PageSize,
+            sortOrder);
+    }
+
+    private static string? NormalizeOptionalFilter(
+        string? value,
+        IReadOnlyCollection<string> allowedValues,
+        string errorMessage)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        string normalizedValue = value.Trim();
+
+        if (!allowedValues.Contains(normalizedValue))
+        {
+            throw new ArgumentException(errorMessage);
+        }
+
+        return normalizedValue;
+    }
+
+    private static IQueryable<TaskItem> ApplyFilters(
+        IQueryable<TaskItem> query,
+        ValidatedTaskQuery filters)
+    {
+        if (filters.Search is not null)
+        {
+            string pattern = $"%{filters.Search}%";
+            query = query.Where(task =>
+                EF.Functions.Like(task.Title, pattern) ||
+                EF.Functions.Like(task.Description, pattern));
+        }
+
+        if (filters.Status is not null)
+        {
+            query = query.Where(task => task.Status == filters.Status);
+        }
+
+        if (filters.Priority is not null)
+        {
+            query = query.Where(task => task.Priority == filters.Priority);
+        }
+
+        return query;
+    }
+
+    private async Task<TaskSummaryResponse> GetSummaryAsync(
+        CancellationToken cancellationToken)
+    {
+        return await dbContext.TaskItems
+            .AsNoTracking()
+            .GroupBy(_ => 1)
+            .Select(group => new TaskSummaryResponse(
+                group.Count(),
+                group.Count(task => task.Status == "Açık"),
+                group.Count(task => task.Status == "Devam Ediyor"),
+                group.Count(task => task.Status == "Tamamlandı")))
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? TaskSummaryResponse.Empty;
     }
 
     private static string NormalizeTitle(string? title)
@@ -283,4 +418,12 @@ public class TaskService(
         string Title,
         string Priority,
         string Description);
+
+    private readonly record struct ValidatedTaskQuery(
+        string? Search,
+        string? Status,
+        string? Priority,
+        int Page,
+        int PageSize,
+        string SortOrder);
 }

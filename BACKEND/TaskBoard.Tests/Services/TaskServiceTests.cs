@@ -89,23 +89,174 @@ public sealed class TaskServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task GetAllAsync_ShouldReturnAllTasks_InNewestIdOrder()
+    public async Task GetAllAsync_ShouldReturnAllTasks_InNewestCreatedAtOrder()
     {
         // Arrange
         dbContext.TaskItems.AddRange(
-            CreateTask("First task"),
-            CreateTask("Second task"),
-            CreateTask("Third task"));
+            CreateTask(
+                "First task",
+                createdAt: new DateTime(2026, 8, 1, 0, 0, 0, DateTimeKind.Utc)),
+            CreateTask(
+                "Second task",
+                createdAt: new DateTime(2026, 8, 2, 0, 0, 0, DateTimeKind.Utc)),
+            CreateTask(
+                "Third task",
+                createdAt: new DateTime(2026, 8, 3, 0, 0, 0, DateTimeKind.Utc)));
         await dbContext.SaveChangesAsync();
 
         // Act
-        IReadOnlyList<TaskResponse> result = await service.GetAllAsync();
+        TaskPageResponse result = await service.GetAllAsync(CreateQuery());
 
         // Assert
-        Assert.Equal(3, result.Count);
+        Assert.Equal(3, result.TotalCount);
         Assert.Equal(
             new[] { "Third task", "Second task", "First task" },
-            result.Select(task => task.Title));
+            result.Items.Select(task => task.Title));
+    }
+
+    [Fact]
+    public async Task GetAllAsync_ShouldSearchTitleAndDescription()
+    {
+        // Arrange
+        dbContext.TaskItems.AddRange(
+            CreateTask("Write API tests", description: "Cover pagination"),
+            CreateTask("Prepare demo", description: "Explain backend API"),
+            CreateTask("Update styles", description: "Responsive layout"));
+        await dbContext.SaveChangesAsync();
+
+        // Act
+        TaskPageResponse result = await service.GetAllAsync(
+            CreateQuery(search: "API"));
+
+        // Assert
+        Assert.Equal(2, result.TotalCount);
+        Assert.All(result.Items, task =>
+            Assert.Contains(
+                "api",
+                $"{task.Title} {task.Description}".ToLowerInvariant()));
+    }
+
+    [Fact]
+    public async Task GetAllAsync_ShouldApplyStatusAndPriorityFilters()
+    {
+        // Arrange
+        dbContext.TaskItems.AddRange(
+            CreateTask("Matching task", "Yüksek", "Tamamlandı"),
+            CreateTask("Wrong status", "Yüksek", "Açık"),
+            CreateTask("Wrong priority", "Düşük", "Tamamlandı"));
+        await dbContext.SaveChangesAsync();
+
+        // Act
+        TaskPageResponse result = await service.GetAllAsync(
+            CreateQuery(status: "Tamamlandı", priority: "Yüksek"));
+
+        // Assert
+        TaskResponse task = Assert.Single(result.Items);
+        Assert.Equal("Matching task", task.Title);
+        Assert.Equal(1, result.TotalCount);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_ShouldReturnRequestedPageAndTotalCounts()
+    {
+        // Arrange
+        for (int index = 1; index <= 12; index++)
+        {
+            dbContext.TaskItems.Add(CreateTask(
+                $"Task {index:00}",
+                createdAt: new DateTime(2026, 8, index, 0, 0, 0, DateTimeKind.Utc)));
+        }
+        await dbContext.SaveChangesAsync();
+
+        // Act
+        TaskPageResponse result = await service.GetAllAsync(
+            CreateQuery(page: 2, pageSize: 5));
+
+        // Assert
+        Assert.Equal(12, result.TotalCount);
+        Assert.Equal(3, result.TotalPages);
+        Assert.Equal(2, result.Page);
+        Assert.Equal(5, result.Items.Count);
+        Assert.Equal("Task 07", result.Items[0].Title);
+    }
+
+    [Theory]
+    [InlineData("asc", "Oldest")]
+    [InlineData("desc", "Newest")]
+    public async Task GetAllAsync_ShouldSortByCreatedAt(
+        string sortOrder,
+        string expectedFirstTitle)
+    {
+        // Arrange
+        dbContext.TaskItems.AddRange(
+            CreateTask(
+                "Oldest",
+                createdAt: new DateTime(2026, 7, 1, 0, 0, 0, DateTimeKind.Utc)),
+            CreateTask(
+                "Newest",
+                createdAt: new DateTime(2026, 8, 1, 0, 0, 0, DateTimeKind.Utc)));
+        await dbContext.SaveChangesAsync();
+
+        // Act
+        TaskPageResponse result = await service.GetAllAsync(
+            CreateQuery(sortOrder: sortOrder));
+
+        // Assert
+        Assert.Equal(expectedFirstTitle, result.Items[0].Title);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_ShouldRejectUnsupportedPageSize()
+    {
+        // Arrange
+        TaskQuery query = CreateQuery(pageSize: 15);
+
+        // Act
+        Task act() => service.GetAllAsync(query);
+
+        // Assert
+        ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(act);
+        Assert.Contains("5, 10 veya 20", exception.Message);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_ShouldClampPage_WhenRequestedPageIsTooHigh()
+    {
+        // Arrange
+        dbContext.TaskItems.AddRange(
+            CreateTask("First"),
+            CreateTask("Second"));
+        await dbContext.SaveChangesAsync();
+
+        // Act
+        TaskPageResponse result = await service.GetAllAsync(
+            CreateQuery(page: 99, pageSize: 5));
+
+        // Assert
+        Assert.Equal(1, result.Page);
+        Assert.Equal(1, result.TotalPages);
+        Assert.Equal(2, result.Items.Count);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_ShouldReturnGlobalSummary()
+    {
+        // Arrange
+        dbContext.TaskItems.AddRange(
+            CreateTask("Open 1", status: "Açık"),
+            CreateTask("Open 2", status: "Açık"),
+            CreateTask("Progress", status: "Devam Ediyor"),
+            CreateTask("Done", status: "Tamamlandı"));
+        await dbContext.SaveChangesAsync();
+
+        // Act
+        TaskPageResponse result = await service.GetAllAsync(CreateQuery());
+
+        // Assert
+        Assert.Equal(4, result.Summary.Total);
+        Assert.Equal(2, result.Summary.Open);
+        Assert.Equal(1, result.Summary.InProgress);
+        Assert.Equal(1, result.Summary.Completed);
     }
 
     [Fact]
@@ -139,15 +290,39 @@ public sealed class TaskServiceTests : IAsyncLifetime
         Assert.Null(result);
     }
 
-    private static TaskItem CreateTask(string title)
+    private static TaskQuery CreateQuery(
+        string? search = null,
+        string? status = null,
+        string? priority = null,
+        int page = 1,
+        int pageSize = 10,
+        string sortOrder = "desc")
+    {
+        return new TaskQuery
+        {
+            Search = search,
+            Status = status,
+            Priority = priority,
+            Page = page,
+            PageSize = pageSize,
+            SortOrder = sortOrder
+        };
+    }
+
+    private static TaskItem CreateTask(
+        string title,
+        string priority = "Orta",
+        string status = "Açık",
+        string description = "",
+        DateTime? createdAt = null)
     {
         return new TaskItem
         {
             Title = title,
-            Priority = "Orta",
-            Status = "Açık",
-            Description = string.Empty,
-            CreatedAt = DateTime.UtcNow
+            Priority = priority,
+            Status = status,
+            Description = description,
+            CreatedAt = createdAt ?? DateTime.UtcNow
         };
     }
 }

@@ -184,6 +184,18 @@ JavaScript kod mimarisi modern frontend geliştirme prensiplerine göre güncell
 - Geliştirme kullanıcıları `appsettings.Development.json`, örnek yapılandırma ise `appsettings.Example.json` içine ayrıldı.
 - Publish sırasında üst düzey `FRONTEND` klasörünün `wwwroot/FRONTEND` altına kopyalanması sağlandı.
 
+## 🚀 Gün 20 - Final Özellikler, Demo ve Geri Bildirim
+
+- `GET /api/tasks` endpointine `search`, `status`, `priority`, `page`, `pageSize` ve `sortOrder` query parametreleri eklendi.
+- Arama hem görev başlığında hem açıklamasında çalışıyor; durum ve öncelik filtreleri backend sorgusuna uygulanıyor.
+- API, kayıt listesinin yanında `totalCount`, `totalPages`, aktif sayfa ve genel görev özetini tek yanıtta döndürüyor.
+- Sayfa boyutu 5, 10 veya 20 kayıt olarak seçilebiliyor; tarih sıralaması `asc` ve `desc` seçeneklerini destekliyor.
+- Frontend aramasında 300 ms debounce ve önceki isteği iptal eden `AbortController` kullanılıyor.
+- Filtreler tarayıcı adresine yansıtılıyor; sayfa yenilendiğinde arama ve filtre state'i korunuyor.
+- Boş sonuç, yüklenme, hata ve sayfa sınırı durumları kullanıcıya güvenli biçimde gösteriliyor.
+- Yeni sorgu davranışlarıyla birlikte servis test kapsamı 14 test senaryosuna çıkarıldı.
+- 5 dakikalık demo akışı, üç review issue'u, 3 slaytlık sunum ve kişisel staj değerlendirmesi teslim paketine eklendi.
+
 ## Proje Yapısı
 
 ```
@@ -237,42 +249,10 @@ Yalnızca servis testlerini ve ayrıntılı çıktıyı çalıştırmak için:
 dotnet test BACKEND/TaskBoard.Tests/TaskBoard.Tests.csproj --configuration Release --logger "console;verbosity=normal"
 ```
 
-## Yapılandırma ve Connection String
+## Yapılandırma
 
 Windows CMD:
 
 ```cmd
 set ConnectionStrings__DefaultConnection=Data Source=C:\staj-yonetim\data\taskboard.db
 ```
-
-## Publish Alma
-
-Framework-dependent publish çıktısı oluşturmak için:
-
-```bash
-dotnet publish BACKEND/TaskBoard.Web/TaskBoard.Web.csproj --configuration Release --output PUBLISH
-```
-
-## Kod Review Kontrol Listesi
-
-- [X] Metot ve değişken adları sorumluluğu açıkça anlatıyor.
-- [X] Controller yalnızca HTTP akışını, service iş kurallarını yönetiyor.
-- [X] Tekrar eden kod ortak ve küçük metotlara ayrılmış.
-- [X] Nullable değerler ve iptal tokenları doğru ele alınmış.
-- [X] Kullanıcı girdisi hem DTO hem service katmanında doğrulanıyor.
-- [ ] SQL/connection string/parola gibi gizli bilgiler kaynak koda yazılmamış.
-- [X] Hata cevapları stack trace veya teknik ayrıntı sızdırmıyor.
-- [ ] Log mesajları parametreli ve hassas veri içermiyor.
-- [X] Yeni davranış için olumlu ve olumsuz test senaryoları bulunuyor.
-- [X] Build warningleri ve test sonuçları commit öncesinde gözden geçirilmiş.
-- [X] Ana sayfa, giriş, görev paneli ve API istekleri yalnızca `5500` portunu kullanıyor.
-- [X] README ve deployment kontrol listesi yapılan değişiklikle uyumlu.
-
-## Bilinen Eksikler
-
-- Demo kullanıcıları yapılandırma dosyasından okunuyor; gerçek kullanıcı veritabanı ve parola hashleme henüz yok.
-- SQLite tek sunuculu demo için yeterli, çoklu sunucu ve yüksek trafik senaryoları için uygun değil.
-- Otomatik testler şimdilik service katmanını kapsıyor; controller, kimlik doğrulama ve gerçek tarayıcı testleri ayrı .NET test projesinde bulunmuyor.
-- Dosya yükleme, bildirim, takvim ve danışman onay akışları proje hedefinde olsa da henüz uygulanmadı.
-- Production sağlık kontrolü, merkezi loglama, HTTPS sertifika yönetimi, yedekleme ve geri dönüş otomasyonu tamamlanmadı.
-- Derlenmiş publish dosyaları Git'e eklenmez; hedef bilgisayarda `dotnet publish` komutuyla yeniden üretilir.

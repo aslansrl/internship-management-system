@@ -11,11 +11,13 @@ namespace TaskBoard.Web.Controllers.Api;
 public class TasksApiController(ITaskService taskService) : ControllerBase
 {
     [HttpGet]
-    [ProducesResponseType(typeof(IReadOnlyList<TaskResponse>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<TaskResponse>>> GetAll(
+    [ProducesResponseType(typeof(TaskPageResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<TaskPageResponse>> GetAll(
+        [FromQuery] TaskQuery query,
         CancellationToken cancellationToken)
     {
-        return Ok(await taskService.GetAllAsync(cancellationToken));
+        return Ok(await taskService.GetAllAsync(query, cancellationToken));
     }
 
     [HttpGet("{id:int}")]

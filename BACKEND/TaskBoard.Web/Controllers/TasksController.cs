@@ -13,9 +13,19 @@ public class TasksController(ITaskService taskService) : Controller
         bool showEmpty = false,
         CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<TaskResponse> tasks = showEmpty
-            ? []
-            : await taskService.GetAllAsync(cancellationToken);
+        IReadOnlyList<TaskResponse> tasks;
+
+        if (showEmpty)
+        {
+            tasks = [];
+        }
+        else
+        {
+            TaskPageResponse result = await taskService.GetAllAsync(
+                new TaskQuery { PageSize = 20 },
+                cancellationToken);
+            tasks = result.Items;
+        }
 
         return View(tasks);
     }

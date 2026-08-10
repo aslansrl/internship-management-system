@@ -152,7 +152,6 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-
 app.Use(async (context, next) =>
 {
     if (context.Request.Path.StartsWithSegments("/FRONTEND") &&

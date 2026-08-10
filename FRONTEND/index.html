@@ -12,7 +12,7 @@
       <div class="header-brand">
         <p class="eyebrow">AKILLI STAJ YÖNETİM SİSTEMİ</p>
         <h1>Görev Paneli</h1>
-        <p>Frontend, gerçek CRUD işlemlerini API üzerinden veritabanına bağlıyor.</p>
+        <p>Arama, filtreleme, sıralama ve sayfalama destekli final görev yönetimi ekranı.</p>
       </div>
       <div class="header-actions">
         <a class="home-button" href="/">Ana Sayfa</a>
@@ -109,18 +109,28 @@
         <div class="tasks-header">
           <div class="section-heading">
             <h2 id="tasks-list-title">Görevler</h2>
-            <p>Görevler API üzerinden listelenir, güncellenir ve silinir.</p>
+            <p>Filtreler query string ile backend'e gider; sonuçlar sayfalanarak yüklenir.</p>
           </div>
           <button type="button" class="btn-secondary" id="refresh-button">
             Yenile
           </button>
         </div>
 
-        <div class="filters" role="group" aria-label="Görev filtreleri">
+        <div class="filters" role="search" aria-label="Görev arama ve filtreleme">
+          <div class="filter-search">
+            <label for="search-input">Ara</label>
+            <input
+              type="search"
+              id="search-input"
+              maxlength="80"
+              placeholder="Başlık veya açıklama..."
+              autocomplete="off">
+            <small>Yazma bittikten 300 ms sonra aranır.</small>
+          </div>
           <div>
             <label for="filter-status">Durum</label>
             <select id="filter-status">
-              <option value="all">Tüm Durumlar</option>
+              <option value="">Tüm Durumlar</option>
               <option value="Açık">Açık</option>
               <option value="Devam Ediyor">Devam Ediyor</option>
               <option value="Tamamlandı">Tamamlandı</option>
@@ -129,12 +139,30 @@
           <div>
             <label for="filter-priority">Öncelik</label>
             <select id="filter-priority">
-              <option value="all">Tüm Öncelikler</option>
+              <option value="">Tüm Öncelikler</option>
               <option value="Düşük">Düşük</option>
               <option value="Orta">Orta</option>
               <option value="Yüksek">Yüksek</option>
             </select>
           </div>
+          <div>
+            <label for="sort-order">Oluşturulma Tarihi</label>
+            <select id="sort-order">
+              <option value="desc">Yeniden eskiye</option>
+              <option value="asc">Eskiden yeniye</option>
+            </select>
+          </div>
+          <div>
+            <label for="page-size">Sayfa Boyutu</label>
+            <select id="page-size">
+              <option value="5">5 kayıt</option>
+              <option value="10" selected>10 kayıt</option>
+              <option value="20">20 kayıt</option>
+            </select>
+          </div>
+          <button type="button" class="btn-filter-reset" id="reset-filters-button">
+            Filtreleri Temizle
+          </button>
         </div>
 
         <p class="app-message" id="app-message" role="status" aria-live="polite">
@@ -160,6 +188,18 @@
             <tbody id="task-table-body"></tbody>
           </table>
         </div>
+
+        <nav class="pagination" id="pagination" aria-label="Görev sayfaları" hidden>
+          <button type="button" class="btn-page" id="previous-page-button">
+            Önceki
+          </button>
+          <p class="pagination-summary" id="pagination-summary" aria-live="polite">
+            Sayfa 1 / 1 · Toplam 0 kayıt
+          </p>
+          <button type="button" class="btn-page" id="next-page-button">
+            Sonraki
+          </button>
+        </nav>
       </section>
     </div>
   </main>

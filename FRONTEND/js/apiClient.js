@@ -27,6 +27,10 @@ async function request(path = '', options = {}) {
       }
     });
   } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw error;
+    }
+
     throw new ApiError(
       'Backend API’ye ulaşılamadı. Staj Yönetim Sistemi uygulamasının 5500 portunda çalıştığını kontrol edin.',
       0,
@@ -109,8 +113,19 @@ function getErrorCategory(statusCode) {
   return 'api';
 }
 
-export function getTasks() {
-  return request('/tasks');
+export function getTasks(query = {}, signal = undefined) {
+  const searchParams = new URLSearchParams();
+
+  Object.entries(query).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      searchParams.set(key, String(value));
+    }
+  });
+
+  const queryString = searchParams.toString();
+  const path = queryString ? `/tasks?${queryString}` : '/tasks';
+
+  return request(path, { signal });
 }
 
 export function createTask(task) {

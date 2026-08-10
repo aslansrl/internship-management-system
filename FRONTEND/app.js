@@ -9,8 +9,22 @@ import {
   getLoginUrl
 } from './js/apiClient.js';
 
+const DEFAULT_QUERY = Object.freeze({
+  search: '',
+  status: '',
+  priority: '',
+  page: 1,
+  pageSize: 10,
+  sortOrder: 'desc'
+});
+
 let tasks = [];
 let currentUser = null;
+let activeRequestController = null;
+let searchDebounceTimer = null;
+let hasLoadedTasks = false;
+let queryState = { ...DEFAULT_QUERY };
+let pageState = createEmptyPageState();
 
 const form = document.querySelector('#task-form');
 const titleInput = document.querySelector('#title');
@@ -27,8 +41,17 @@ const emptyStateTitle = document.querySelector('#empty-state-title');
 const emptyStateMessage = document.querySelector('#empty-state-message');
 const appMessage = document.querySelector('#app-message');
 
+const searchInput = document.querySelector('#search-input');
 const filterStatus = document.querySelector('#filter-status');
 const filterPriority = document.querySelector('#filter-priority');
+const sortOrderSelect = document.querySelector('#sort-order');
+const pageSizeSelect = document.querySelector('#page-size');
+const resetFiltersButton = document.querySelector('#reset-filters-button');
+const pagination = document.querySelector('#pagination');
+const paginationSummary = document.querySelector('#pagination-summary');
+const previousPageButton = document.querySelector('#previous-page-button');
+const nextPageButton = document.querySelector('#next-page-button');
+
 const kpiTotal = document.querySelector('#kpi-total');
 const kpiOpen = document.querySelector('#kpi-open');
 const kpiProgress = document.querySelector('#kpi-progress');
@@ -44,12 +67,20 @@ form.addEventListener('submit', handleCreateTask);
 refreshButton.addEventListener('click', () => loadTasks({
   successMessage: 'Görev listesi API’den yenilendi.'
 }));
-filterStatus.addEventListener('change', applyFilters);
-filterPriority.addEventListener('change', applyFilters);
+searchInput.addEventListener('input', handleSearchInput);
+filterStatus.addEventListener('change', handleFilterChange);
+filterPriority.addEventListener('change', handleFilterChange);
+sortOrderSelect.addEventListener('change', handleFilterChange);
+pageSizeSelect.addEventListener('change', handlePageSizeChange);
+resetFiltersButton.addEventListener('click', resetFilters);
+previousPageButton.addEventListener('click', () => changePage(-1));
+nextPageButton.addEventListener('click', () => changePage(1));
 tableBody.addEventListener('click', handleTaskAction);
 logoutButton.addEventListener('click', handleLogout);
 
 async function initializeApp() {
+  restoreQueryStateFromUrl();
+  reflectQueryStateToControls();
   setApplicationDisabled(true);
   showAppMessage('Oturum ve API bağlantısı kontrol ediliyor...', 'info');
 
@@ -61,6 +92,7 @@ async function initializeApp() {
   } catch (error) {
     logClientError('Oturum bilgisi alınamadı', error);
     tasks = [];
+    pageState = createEmptyPageState();
     updateUI();
     setConnectionState(false);
     showAppMessage(error.message, 'error', getErrorSource(error));
@@ -97,6 +129,9 @@ async function handleLogout() {
 }
 
 async function loadTasks({ successMessage = '', showLoading = true } = {}) {
+  activeRequestController?.abort();
+  const requestController = new AbortController();
+  activeRequestController = requestController;
   setRefreshLoading(true);
 
   if (showLoading) {
@@ -104,32 +139,51 @@ async function loadTasks({ successMessage = '', showLoading = true } = {}) {
   }
 
   try {
-    const response = await getTasks();
+    const response = await getTasks(queryState, requestController.signal);
+    validatePageResponse(response);
 
-    if (!Array.isArray(response)) {
-      throw new Error('API beklenen görev listesini döndürmedi.');
-    }
-
-    tasks = response;
+    tasks = response.items;
+    pageState = response;
+    hasLoadedTasks = true;
+    queryState.page = response.page;
     updateUI();
+    syncBrowserQuery();
     setConnectionState(true);
 
     if (successMessage) {
-      showAppMessage(`${successMessage} Toplam ${tasks.length} kayıt var.`, 'success');
+      showAppMessage(
+        `${successMessage} Filtreye uyan ${response.totalCount} kayıt var.`,
+        'success'
+      );
     } else {
       hideAppMessage();
     }
 
     return true;
   } catch (error) {
+    if (error?.name === 'AbortError') {
+      return false;
+    }
+
     logClientError('Görevler yüklenemedi', error);
     tasks = [];
+    pageState = createEmptyPageState();
+    hasLoadedTasks = false;
     updateUI();
     setConnectionState(false);
     showAppMessage(error.message, 'error', getErrorSource(error));
     return false;
   } finally {
-    setRefreshLoading(false);
+    if (activeRequestController === requestController) {
+      activeRequestController = null;
+      setRefreshLoading(false);
+    }
+  }
+}
+
+function validatePageResponse(response) {
+  if (!response || !Array.isArray(response.items) || !response.summary) {
+    throw new Error('API beklenen sayfalı görev yanıtını döndürmedi.');
   }
 }
 
@@ -158,6 +212,7 @@ async function handleCreateTask(event) {
 
     form.reset();
     titleInput.focus();
+    queryState.page = 1;
     setConnectionState(true);
     showFormMessage(`“${createdTask.title}” görevi veritabanına kaydedildi.`, 'success');
     await loadTasks({
@@ -192,12 +247,10 @@ function handleTaskAction(event) {
 async function saveTaskStatus(actionButton) {
   const taskId = Number(actionButton.dataset.id);
   const statusSelect = document.querySelector(`#status-${taskId}`);
-  const selectedStatus = statusSelect.value;
-
   setActionLoading(actionButton, true, 'Kaydediliyor...');
 
   try {
-    const updatedTask = await updateTaskStatusRequest(taskId, selectedStatus);
+    const updatedTask = await updateTaskStatusRequest(taskId, statusSelect.value);
     setConnectionState(true);
     await loadTasks({
       successMessage: `“${updatedTask.title}” görevinin durumu güncellendi.`,
@@ -332,14 +385,65 @@ async function removeTask(actionButton) {
   }
 }
 
+function handleSearchInput() {
+  window.clearTimeout(searchDebounceTimer);
+  searchDebounceTimer = window.setTimeout(() => {
+    queryState.search = searchInput.value.trim();
+    queryState.page = 1;
+    loadTasks();
+  }, 300);
+}
+
+function handleFilterChange() {
+  queryState.status = filterStatus.value;
+  queryState.priority = filterPriority.value;
+  queryState.sortOrder = sortOrderSelect.value;
+  queryState.page = 1;
+  loadTasks();
+}
+
+function handlePageSizeChange() {
+  queryState.pageSize = Number(pageSizeSelect.value);
+  queryState.page = 1;
+  loadTasks();
+}
+
+function resetFilters() {
+  window.clearTimeout(searchDebounceTimer);
+  queryState = { ...DEFAULT_QUERY };
+  reflectQueryStateToControls();
+  loadTasks({ successMessage: 'Filtreler temizlendi.' });
+}
+
+function changePage(direction) {
+  const nextPage = queryState.page + direction;
+
+  if (nextPage < 1 || nextPage > pageState.totalPages) {
+    return;
+  }
+
+  queryState.page = nextPage;
+  loadTasks();
+}
+
 function renderTasks(items) {
+  if (!hasLoadedTasks) {
+    emptyState.hidden = true;
+    tableWrapper.hidden = true;
+    tableBody.innerHTML = '';
+    return;
+  }
+
   if (items.length === 0) {
-    const hasTasks = tasks.length > 0;
-    emptyStateTitle.textContent = hasTasks
-      ? 'Filtreye uygun görev yok'
+    const hasAnyTask = pageState.summary.total > 0;
+    const hasActiveFilters = Boolean(
+      queryState.search || queryState.status || queryState.priority
+    );
+    emptyStateTitle.textContent = hasAnyTask && hasActiveFilters
+      ? 'Aramana uygun görev bulunamadı'
       : 'Henüz görev yok';
-    emptyStateMessage.textContent = hasTasks
-      ? 'Farklı bir durum veya öncelik seçerek tekrar deneyin.'
+    emptyStateMessage.textContent = hasAnyTask && hasActiveFilters
+      ? 'Arama metnini veya filtreleri değiştirerek tekrar deneyin.'
       : 'İlk görevi sol taraftaki form üzerinden API’ye ekleyebilirsiniz.';
     emptyState.hidden = false;
     tableWrapper.hidden = true;
@@ -360,12 +464,8 @@ function renderTasks(items) {
           <strong class="task-title">${escapeHtml(task.title)}</strong>
           <span class="task-description">${escapeHtml(task.description || 'Açıklama girilmedi.')}</span>
         </td>
-        <td>
-          <span class="badge ${priorityClass}">${escapeHtml(task.priority)}</span>
-        </td>
-        <td>
-          <span class="badge ${statusClass}">${escapeHtml(task.status)}</span>
-        </td>
+        <td><span class="badge ${priorityClass}">${escapeHtml(task.priority)}</span></td>
+        <td><span class="badge ${statusClass}">${escapeHtml(task.status)}</span></td>
         <td>${formatDate(task.createdAt)}</td>
         <td>
           <div class="task-actions">
@@ -413,29 +513,88 @@ function createStatusOptions(currentStatus) {
     .join('');
 }
 
-function applyFilters() {
-  const statusValue = filterStatus.value;
-  const priorityValue = filterPriority.value;
-
-  const filteredTasks = tasks.filter(task => {
-    const statusMatches = statusValue === 'all' || task.status === statusValue;
-    const priorityMatches = priorityValue === 'all' || task.priority === priorityValue;
-    return statusMatches && priorityMatches;
-  });
-
-  renderTasks(filteredTasks);
+function updateKPIs() {
+  kpiTotal.textContent = pageState.summary.total;
+  kpiOpen.textContent = pageState.summary.open;
+  kpiProgress.textContent = pageState.summary.inProgress;
+  kpiCompleted.textContent = pageState.summary.completed;
 }
 
-function updateKPIs() {
-  kpiTotal.textContent = tasks.length;
-  kpiOpen.textContent = tasks.filter(task => task.status === 'Açık').length;
-  kpiProgress.textContent = tasks.filter(task => task.status === 'Devam Ediyor').length;
-  kpiCompleted.textContent = tasks.filter(task => task.status === 'Tamamlandı').length;
+function updatePagination() {
+  if (!hasLoadedTasks) {
+    pagination.hidden = true;
+    return;
+  }
+
+  const displayedPage = pageState.totalPages === 0 ? 0 : pageState.page;
+  paginationSummary.textContent =
+    `Sayfa ${displayedPage} / ${pageState.totalPages} · Toplam ${pageState.totalCount} kayıt`;
+  previousPageButton.disabled = pageState.page <= 1 || pageState.totalPages === 0;
+  nextPageButton.disabled =
+    pageState.totalPages === 0 || pageState.page >= pageState.totalPages;
+  pagination.hidden = false;
 }
 
 function updateUI() {
   updateKPIs();
-  applyFilters();
+  renderTasks(tasks);
+  updatePagination();
+}
+
+function createEmptyPageState() {
+  return {
+    items: [],
+    page: 1,
+    pageSize: DEFAULT_QUERY.pageSize,
+    totalCount: 0,
+    totalPages: 0,
+    summary: {
+      total: 0,
+      open: 0,
+      inProgress: 0,
+      completed: 0
+    }
+  };
+}
+
+function restoreQueryStateFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const pageSize = Number(params.get('pageSize'));
+  const page = Number(params.get('page'));
+  const sortOrder = params.get('sortOrder');
+
+  queryState = {
+    search: (params.get('search') ?? '').slice(0, 80),
+    status: ['Açık', 'Devam Ediyor', 'Tamamlandı'].includes(params.get('status'))
+      ? params.get('status')
+      : '',
+    priority: ['Düşük', 'Orta', 'Yüksek'].includes(params.get('priority'))
+      ? params.get('priority')
+      : '',
+    page: Number.isInteger(page) && page > 0 ? page : 1,
+    pageSize: [5, 10, 20].includes(pageSize) ? pageSize : 10,
+    sortOrder: ['asc', 'desc'].includes(sortOrder) ? sortOrder : 'desc'
+  };
+}
+
+function reflectQueryStateToControls() {
+  searchInput.value = queryState.search;
+  filterStatus.value = queryState.status;
+  filterPriority.value = queryState.priority;
+  sortOrderSelect.value = queryState.sortOrder;
+  pageSizeSelect.value = String(queryState.pageSize);
+}
+
+function syncBrowserQuery() {
+  const params = new URLSearchParams();
+
+  Object.entries(queryState).forEach(([key, value]) => {
+    if (value !== '' && value !== null && value !== undefined) {
+      params.set(key, String(value));
+    }
+  });
+
+  window.history.replaceState(null, '', `${window.location.pathname}?${params}`);
 }
 
 function getPriorityClass(priority) {
@@ -503,9 +662,20 @@ function setApplicationDisabled(isDisabled) {
   form.querySelectorAll('input, select, textarea, button').forEach(element => {
     element.disabled = isDisabled;
   });
-  refreshButton.disabled = isDisabled;
-  filterStatus.disabled = isDisabled;
-  filterPriority.disabled = isDisabled;
+
+  [
+    refreshButton,
+    searchInput,
+    filterStatus,
+    filterPriority,
+    sortOrderSelect,
+    pageSizeSelect,
+    resetFiltersButton,
+    previousPageButton,
+    nextPageButton
+  ].forEach(element => {
+    element.disabled = isDisabled;
+  });
 }
 
 function validateTaskForm(payload) {

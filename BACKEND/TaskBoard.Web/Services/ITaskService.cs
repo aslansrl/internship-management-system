@@ -4,7 +4,8 @@ namespace TaskBoard.Web.Services;
 
 public interface ITaskService
 {
-    Task<IReadOnlyList<TaskResponse>> GetAllAsync(
+    Task<TaskPageResponse> GetAllAsync(
+        TaskQuery query,
         CancellationToken cancellationToken = default);
 
     Task<TaskResponse?> GetByIdAsync(
