@@ -17,6 +17,11 @@ public sealed class TaskQuery
         ErrorMessage = "Öncelik Düşük, Orta veya Yüksek olmalıdır.")]
     public string? Priority { get; set; }
 
+    [RegularExpression(
+        "^(overdue|today|upcoming|none)$",
+        ErrorMessage = "Son tarih filtresi overdue, today, upcoming veya none olmalıdır.")]
+    public string? DueDate { get; set; }
+
     [Range(1, 10000, ErrorMessage = "Sayfa numarası 1 veya daha büyük olmalıdır.")]
     public int Page { get; set; } = 1;
 

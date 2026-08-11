@@ -61,7 +61,8 @@ public sealed class TaskServiceTests : IAsyncLifetime
         {
             Title = "  Testleri çalıştır  ",
             Priority = "Yüksek",
-            Description = "  Gün 19 doğrulaması  "
+            Description = "  Gün 21 doğrulaması  ",
+            DueDate = new DateTime(2026, 8, 21, 15, 30, 0)
         };
 
         // Act
@@ -71,8 +72,9 @@ public sealed class TaskServiceTests : IAsyncLifetime
         TaskItem? savedTask = await dbContext.TaskItems.SingleOrDefaultAsync();
         Assert.NotNull(savedTask);
         Assert.Equal("Testleri çalıştır", result.Title);
-        Assert.Equal("Gün 19 doğrulaması", savedTask.Description);
+        Assert.Equal("Gün 21 doğrulaması", savedTask.Description);
         Assert.Equal("Açık", savedTask.Status);
+        Assert.Equal(new DateTime(2026, 8, 21), savedTask.DueDate);
     }
 
     [Fact]
@@ -260,6 +262,84 @@ public sealed class TaskServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task GetAllAsync_ShouldReturnOnlyOverdueActiveTasks()
+    {
+        // Arrange
+        DateTime today = DateTime.UtcNow.Date;
+        dbContext.TaskItems.AddRange(
+            CreateTask("Overdue", dueDate: today.AddDays(-1)),
+            CreateTask("Completed overdue", status: "Tamamlandı", dueDate: today.AddDays(-2)),
+            CreateTask("Upcoming", dueDate: today.AddDays(2)));
+        await dbContext.SaveChangesAsync();
+
+        // Act
+        TaskPageResponse result = await service.GetAllAsync(
+            CreateQuery(dueDate: "overdue"));
+
+        // Assert
+        TaskResponse task = Assert.Single(result.Items);
+        Assert.Equal("Overdue", task.Title);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_ShouldFilterTasksDueToday()
+    {
+        // Arrange
+        DateTime today = DateTime.UtcNow.Date;
+        dbContext.TaskItems.AddRange(
+            CreateTask("Due today", dueDate: today),
+            CreateTask("Due tomorrow", dueDate: today.AddDays(1)),
+            CreateTask("No due date"));
+        await dbContext.SaveChangesAsync();
+
+        // Act
+        TaskPageResponse result = await service.GetAllAsync(
+            CreateQuery(dueDate: "today"));
+
+        // Assert
+        TaskResponse task = Assert.Single(result.Items);
+        Assert.Equal("Due today", task.Title);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_ShouldIncludeOverdueCountInGlobalSummary()
+    {
+        // Arrange
+        DateTime today = DateTime.UtcNow.Date;
+        dbContext.TaskItems.AddRange(
+            CreateTask("Overdue open", dueDate: today.AddDays(-1)),
+            CreateTask("Overdue progress", status: "Devam Ediyor", dueDate: today.AddDays(-3)),
+            CreateTask("Completed", status: "Tamamlandı", dueDate: today.AddDays(-4)),
+            CreateTask("Upcoming", dueDate: today.AddDays(1)));
+        await dbContext.SaveChangesAsync();
+
+        // Act
+        TaskPageResponse result = await service.GetAllAsync(CreateQuery());
+
+        // Assert
+        Assert.Equal(2, result.Summary.Overdue);
+    }
+
+    [Fact]
+    public async Task CreateAsync_ShouldRejectDueDateOutsideSupportedRange()
+    {
+        // Arrange
+        var request = new CreateTaskRequest
+        {
+            Title = "Invalid due date",
+            Priority = "Orta",
+            DueDate = new DateTime(2101, 1, 1)
+        };
+
+        // Act
+        Task act() => service.CreateAsync(request);
+
+        // Assert
+        ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(act);
+        Assert.Contains("2020 ile 2100", exception.Message);
+    }
+
+    [Fact]
     public async Task UpdateStatusAsync_ShouldMarkTaskAsDone_WhenTaskExists()
     {
         // Arrange
@@ -294,6 +374,7 @@ public sealed class TaskServiceTests : IAsyncLifetime
         string? search = null,
         string? status = null,
         string? priority = null,
+        string? dueDate = null,
         int page = 1,
         int pageSize = 10,
         string sortOrder = "desc")
@@ -303,6 +384,7 @@ public sealed class TaskServiceTests : IAsyncLifetime
             Search = search,
             Status = status,
             Priority = priority,
+            DueDate = dueDate,
             Page = page,
             PageSize = pageSize,
             SortOrder = sortOrder
@@ -314,7 +396,8 @@ public sealed class TaskServiceTests : IAsyncLifetime
         string priority = "Orta",
         string status = "Açık",
         string description = "",
-        DateTime? createdAt = null)
+        DateTime? createdAt = null,
+        DateTime? dueDate = null)
     {
         return new TaskItem
         {
@@ -322,6 +405,7 @@ public sealed class TaskServiceTests : IAsyncLifetime
             Priority = priority,
             Status = status,
             Description = description,
+            DueDate = dueDate,
             CreatedAt = createdAt ?? DateTime.UtcNow
         };
     }

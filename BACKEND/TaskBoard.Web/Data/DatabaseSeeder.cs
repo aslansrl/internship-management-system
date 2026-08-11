@@ -22,6 +22,7 @@ public static class DatabaseSeeder
                 Description = "Rapor formunun masaüstü ve mobil görünümünü iyileştir.",
                 Priority = "Yüksek",
                 Status = "Devam Ediyor",
+                DueDate = new DateTime(2026, 8, 14),
                 CreatedAt = new DateTime(2026, 7, 18, 0, 0, 0, DateTimeKind.Utc)
             },
             new()
@@ -30,6 +31,7 @@ public static class DatabaseSeeder
                 Description = "Görev işlemleri için kullanılacak endpoint listesini çıkar.",
                 Priority = "Orta",
                 Status = "Açık",
+                DueDate = new DateTime(2026, 8, 18),
                 CreatedAt = new DateTime(2026, 7, 19, 0, 0, 0, DateTimeKind.Utc)
             },
             new()
@@ -38,6 +40,7 @@ public static class DatabaseSeeder
                 Description = "Controller, model ve view dosyalarını sorumluluklarına göre ayır.",
                 Priority = "Düşük",
                 Status = "Tamamlandı",
+                DueDate = new DateTime(2026, 8, 7),
                 CreatedAt = new DateTime(2026, 7, 20, 0, 0, 0, DateTimeKind.Utc)
             }
         ];

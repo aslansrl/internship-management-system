@@ -13,6 +13,7 @@ const DEFAULT_QUERY = Object.freeze({
   search: '',
   status: '',
   priority: '',
+  dueDate: '',
   page: 1,
   pageSize: 10,
   sortOrder: 'desc'
@@ -30,6 +31,7 @@ const form = document.querySelector('#task-form');
 const titleInput = document.querySelector('#title');
 const prioritySelect = document.querySelector('#priority');
 const descriptionInput = document.querySelector('#description');
+const dueDateInput = document.querySelector('#due-date');
 const submitButton = document.querySelector('#submit-button');
 const formMessage = document.querySelector('#form-message');
 const refreshButton = document.querySelector('#refresh-button');
@@ -44,6 +46,7 @@ const appMessage = document.querySelector('#app-message');
 const searchInput = document.querySelector('#search-input');
 const filterStatus = document.querySelector('#filter-status');
 const filterPriority = document.querySelector('#filter-priority');
+const filterDueDate = document.querySelector('#filter-due-date');
 const sortOrderSelect = document.querySelector('#sort-order');
 const pageSizeSelect = document.querySelector('#page-size');
 const resetFiltersButton = document.querySelector('#reset-filters-button');
@@ -56,6 +59,7 @@ const kpiTotal = document.querySelector('#kpi-total');
 const kpiOpen = document.querySelector('#kpi-open');
 const kpiProgress = document.querySelector('#kpi-progress');
 const kpiCompleted = document.querySelector('#kpi-completed');
+const kpiOverdue = document.querySelector('#kpi-overdue');
 const connectionStatus = document.querySelector('#connection-status');
 const connectionText = document.querySelector('#connection-text');
 const userPanel = document.querySelector('#user-panel');
@@ -70,6 +74,7 @@ refreshButton.addEventListener('click', () => loadTasks({
 searchInput.addEventListener('input', handleSearchInput);
 filterStatus.addEventListener('change', handleFilterChange);
 filterPriority.addEventListener('change', handleFilterChange);
+filterDueDate.addEventListener('change', handleFilterChange);
 sortOrderSelect.addEventListener('change', handleFilterChange);
 pageSizeSelect.addEventListener('change', handlePageSizeChange);
 resetFiltersButton.addEventListener('click', resetFilters);
@@ -77,6 +82,8 @@ previousPageButton.addEventListener('click', () => changePage(-1));
 nextPageButton.addEventListener('click', () => changePage(1));
 tableBody.addEventListener('click', handleTaskAction);
 logoutButton.addEventListener('click', handleLogout);
+
+dueDateInput.min = getTodayIsoDate();
 
 async function initializeApp() {
   restoreQueryStateFromUrl();
@@ -194,7 +201,8 @@ async function handleCreateTask(event) {
   const payload = {
     title: titleInput.value.trim(),
     priority: prioritySelect.value,
-    description: descriptionInput.value.trim()
+    description: descriptionInput.value.trim(),
+    dueDate: toApiDate(dueDateInput.value)
   };
 
   const validationError = validateTaskForm(payload);
@@ -314,6 +322,15 @@ async function editTask(actionButton) {
     return;
   }
 
+  const dueDate = window.prompt(
+    'Yeni son tarihi YYYY-AA-GG biçiminde yazın. Tarihi kaldırmak için boş bırakın:',
+    task.dueDate?.slice(0, 10) ?? ''
+  );
+
+  if (dueDate === null) {
+    return;
+  }
+
   if (!title.trim()) {
     showAppMessage('Görev başlığı boş bırakılamaz.', 'error');
     return;
@@ -324,13 +341,19 @@ async function editTask(actionButton) {
     return;
   }
 
+  if (dueDate.trim() && !isValidDateInput(dueDate.trim())) {
+    showAppMessage('Son tarihi YYYY-AA-GG biçiminde geçerli bir tarih olarak yazın.', 'error');
+    return;
+  }
+
   setActionLoading(actionButton, true, 'Güncelleniyor...');
 
   try {
     const updatedTask = await updateTaskRequest(taskId, {
       title: title.trim(),
       priority,
-      description: task.description
+      description: task.description,
+      dueDate: toApiDate(dueDate.trim())
     });
 
     setConnectionState(true);
@@ -397,6 +420,7 @@ function handleSearchInput() {
 function handleFilterChange() {
   queryState.status = filterStatus.value;
   queryState.priority = filterPriority.value;
+  queryState.dueDate = filterDueDate.value;
   queryState.sortOrder = sortOrderSelect.value;
   queryState.page = 1;
   loadTasks();
@@ -437,7 +461,7 @@ function renderTasks(items) {
   if (items.length === 0) {
     const hasAnyTask = pageState.summary.total > 0;
     const hasActiveFilters = Boolean(
-      queryState.search || queryState.status || queryState.priority
+      queryState.search || queryState.status || queryState.priority || queryState.dueDate
     );
     emptyStateTitle.textContent = hasAnyTask && hasActiveFilters
       ? 'Aramana uygun görev bulunamadı'
@@ -457,6 +481,7 @@ function renderTasks(items) {
     const priorityClass = getPriorityClass(task.priority);
     const statusClass = getStatusClass(task.status);
     const isCompleted = task.status === 'Tamamlandı';
+    const dueDateState = getDueDateState(task);
 
     return `
       <tr>
@@ -466,6 +491,10 @@ function renderTasks(items) {
         </td>
         <td><span class="badge ${priorityClass}">${escapeHtml(task.priority)}</span></td>
         <td><span class="badge ${statusClass}">${escapeHtml(task.status)}</span></td>
+        <td>
+          <span class="due-date ${dueDateState.className}">${formatDateOnly(task.dueDate)}</span>
+          <small class="due-date-state">${dueDateState.label}</small>
+        </td>
         <td>${formatDate(task.createdAt)}</td>
         <td>
           <div class="task-actions">
@@ -518,6 +547,7 @@ function updateKPIs() {
   kpiOpen.textContent = pageState.summary.open;
   kpiProgress.textContent = pageState.summary.inProgress;
   kpiCompleted.textContent = pageState.summary.completed;
+  kpiOverdue.textContent = pageState.summary.overdue;
 }
 
 function updatePagination() {
@@ -552,7 +582,8 @@ function createEmptyPageState() {
       total: 0,
       open: 0,
       inProgress: 0,
-      completed: 0
+      completed: 0,
+      overdue: 0
     }
   };
 }
@@ -571,6 +602,9 @@ function restoreQueryStateFromUrl() {
     priority: ['Düşük', 'Orta', 'Yüksek'].includes(params.get('priority'))
       ? params.get('priority')
       : '',
+    dueDate: ['overdue', 'today', 'upcoming', 'none'].includes(params.get('dueDate'))
+      ? params.get('dueDate')
+      : '',
     page: Number.isInteger(page) && page > 0 ? page : 1,
     pageSize: [5, 10, 20].includes(pageSize) ? pageSize : 10,
     sortOrder: ['asc', 'desc'].includes(sortOrder) ? sortOrder : 'desc'
@@ -581,6 +615,7 @@ function reflectQueryStateToControls() {
   searchInput.value = queryState.search;
   filterStatus.value = queryState.status;
   filterPriority.value = queryState.priority;
+  filterDueDate.value = queryState.dueDate;
   sortOrderSelect.value = queryState.sortOrder;
   pageSizeSelect.value = String(queryState.pageSize);
 }
@@ -631,6 +666,68 @@ function formatDate(value) {
   return new Intl.DateTimeFormat('tr-TR').format(date);
 }
 
+function formatDateOnly(value) {
+  if (!value) {
+    return '—';
+  }
+
+  const isoDate = String(value).slice(0, 10);
+  const date = new Date(`${isoDate}T00:00:00`);
+
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : new Intl.DateTimeFormat('tr-TR').format(date);
+}
+
+function getDueDateState(task) {
+  if (!task.dueDate) {
+    return { label: 'Tarih yok', className: 'due-date-none' };
+  }
+
+  if (task.status === 'Tamamlandı') {
+    return { label: 'Tamamlandı', className: 'due-date-completed' };
+  }
+
+  const dueDate = String(task.dueDate).slice(0, 10);
+  const today = getTodayIsoDate();
+
+  if (dueDate < today) {
+    return { label: 'Gecikti', className: 'due-date-overdue' };
+  }
+
+  if (dueDate === today) {
+    return { label: 'Bugün', className: 'due-date-today' };
+  }
+
+  return { label: 'Yaklaşıyor', className: 'due-date-upcoming' };
+}
+
+function getTodayIsoDate() {
+  const now = new Date();
+  const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+  return localDate.toISOString().slice(0, 10);
+}
+
+function isValidDateInput(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const date = new Date(`${value}T00:00:00`);
+  const [year, month, day] = value.split('-').map(Number);
+
+  return !Number.isNaN(date.getTime()) &&
+    date.getFullYear() === year &&
+    date.getMonth() + 1 === month &&
+    date.getDate() === day &&
+    year >= 2020 &&
+    year <= 2100;
+}
+
+function toApiDate(value) {
+  return value ? `${value}T00:00:00` : null;
+}
+
 function setConnectionState(isConnected) {
   connectionStatus.classList.toggle('is-connected', isConnected);
   connectionStatus.classList.toggle('is-disconnected', !isConnected);
@@ -668,6 +765,7 @@ function setApplicationDisabled(isDisabled) {
     searchInput,
     filterStatus,
     filterPriority,
+    filterDueDate,
     sortOrderSelect,
     pageSizeSelect,
     resetFiltersButton,
@@ -704,6 +802,13 @@ function validateTaskForm(payload) {
     return {
       message: 'Açıklama en fazla 500 karakter olabilir.',
       field: descriptionInput
+    };
+  }
+
+  if (payload.dueDate && !isValidDateInput(payload.dueDate.slice(0, 10))) {
+    return {
+      message: 'Son tarih 2020 ile 2100 arasında geçerli bir tarih olmalıdır.',
+      field: dueDateInput
     };
   }
 

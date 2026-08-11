@@ -8,6 +8,7 @@ public record TaskResponse(
     string Description,
     string Priority,
     string Status,
+    DateTime? DueDate,
     DateTime CreatedAt)
 {
     public static TaskResponse FromModel(TaskItem task)
@@ -18,6 +19,7 @@ public record TaskResponse(
             task.Description,
             task.Priority,
             task.Status,
+            task.DueDate,
             task.CreatedAt);
     }
 }

@@ -12,7 +12,7 @@
       <div class="header-brand">
         <p class="eyebrow">AKILLI STAJ YÖNETİM SİSTEMİ</p>
         <h1>Görev Paneli</h1>
-        <p>Arama, filtreleme, sıralama ve sayfalama destekli final görev yönetimi ekranı.</p>
+        <p>Son tarih takibi, arama, filtreleme ve sayfalama destekli görev yönetimi ekranı.</p>
       </div>
       <div class="header-actions">
         <a class="home-button" href="/">Ana Sayfa</a>
@@ -48,6 +48,10 @@
       <article class="kpi-card">
         <p>Tamamlandı</p>
         <strong id="kpi-completed">0</strong>
+      </article>
+      <article class="kpi-card kpi-card-overdue">
+        <p>Geciken</p>
+        <strong id="kpi-overdue">0</strong>
       </article>
     </section>
 
@@ -91,6 +95,12 @@
               maxlength="500"
               placeholder="Görevle ilgili kısa bir açıklama yazın."></textarea>
             <small>İsteğe bağlı, en fazla 500 karakter.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="due-date">Son Tarih</label>
+            <input type="date" id="due-date" name="dueDate">
+            <small>İsteğe bağlı. Geciken görevler panelde ayrıca gösterilir.</small>
           </div>
 
           <button type="submit" class="btn-primary" id="submit-button">
@@ -146,6 +156,16 @@
             </select>
           </div>
           <div>
+            <label for="filter-due-date">Son Tarih</label>
+            <select id="filter-due-date">
+              <option value="">Tüm Tarihler</option>
+              <option value="overdue">Gecikenler</option>
+              <option value="today">Bugün Bitecekler</option>
+              <option value="upcoming">Yaklaşanlar</option>
+              <option value="none">Tarihi Olmayanlar</option>
+            </select>
+          </div>
+          <div>
             <label for="sort-order">Oluşturulma Tarihi</label>
             <select id="sort-order">
               <option value="desc">Yeniden eskiye</option>
@@ -181,6 +201,7 @@
                 <th scope="col">Görev</th>
                 <th scope="col">Öncelik</th>
                 <th scope="col">Durum</th>
+                <th scope="col">Son Tarih</th>
                 <th scope="col">Oluşturulma</th>
                 <th scope="col">İşlem</th>
               </tr>

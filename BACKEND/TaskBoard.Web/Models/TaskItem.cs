@@ -21,5 +21,7 @@ public class TaskItem
     [StringLength(30)]
     public string Status { get; set; } = "Açık";
 
+    public DateTime? DueDate { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

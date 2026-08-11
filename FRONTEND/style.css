@@ -43,7 +43,7 @@ textarea {
 
 .header-content,
 .container {
-  width: min(1240px, calc(100% - 32px));
+  width: min(1440px, calc(100% - 32px));
   margin-inline: auto;
 }
 
@@ -201,7 +201,7 @@ textarea {
 
 .dashboard-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 22px;
 }
@@ -225,9 +225,18 @@ textarea {
   font-size: 30px;
 }
 
+.kpi-card-overdue {
+  border-color: #fda29b;
+  background: #fff8f7;
+}
+
+.kpi-card-overdue strong {
+  color: var(--danger);
+}
+
 .content-layout {
   display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-columns: 320px minmax(0, 1fr);
   gap: 22px;
   align-items: start;
 }
@@ -357,7 +366,7 @@ textarea {
 
 .filters {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin: 22px 0 16px;
   padding: 16px;
@@ -445,7 +454,7 @@ textarea {
 
 .data-table {
   width: 100%;
-  min-width: 820px;
+  min-width: 930px;
   border-collapse: collapse;
 }
 
@@ -476,6 +485,44 @@ textarea {
 .task-title,
 .task-description {
   display: block;
+}
+
+.due-date,
+.due-date-state {
+  display: block;
+  white-space: nowrap;
+}
+
+.due-date {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.due-date-state {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.due-date-overdue {
+  color: var(--danger);
+}
+
+.due-date-today {
+  color: var(--warning);
+}
+
+.due-date-upcoming {
+  color: var(--info);
+}
+
+.due-date-completed {
+  color: var(--success);
+}
+
+.due-date-none {
+  color: var(--muted);
 }
 
 .task-title {
@@ -663,6 +710,10 @@ textarea {
 }
 
 @media (max-width: 980px) {
+  .dashboard-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .content-layout {
     grid-template-columns: 1fr;
   }

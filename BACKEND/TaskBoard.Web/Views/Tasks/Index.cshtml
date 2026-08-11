@@ -39,6 +39,7 @@ else
                     <th scope="col">Açıklama</th>
                     <th scope="col">Öncelik</th>
                     <th scope="col">Durum</th>
+                    <th scope="col">Son Tarih</th>
                     <th scope="col">Oluşturulma</th>
                 </tr>
             </thead>
@@ -58,6 +59,7 @@ else
                         <td class="task-description">@task.Description</td>
                         <td><span class="priority @priorityClass">@task.Priority</span></td>
                         <td>@task.Status</td>
+                        <td>@(task.DueDate?.ToString("dd.MM.yyyy") ?? "—")</td>
                         <td>@task.CreatedAt.ToString("dd.MM.yyyy")</td>
                     </tr>
                 }

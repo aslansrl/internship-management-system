@@ -47,6 +47,7 @@ public class TaskService(
                 task.Description,
                 task.Priority,
                 task.Status,
+                task.DueDate,
                 task.CreatedAt))
             .ToListAsync(cancellationToken);
 
@@ -76,6 +77,7 @@ public class TaskService(
                 task.Description,
                 task.Priority,
                 task.Status,
+                task.DueDate,
                 task.CreatedAt))
             .FirstOrDefaultAsync(cancellationToken);
     }
@@ -223,6 +225,11 @@ public class TaskService(
             query.Priority,
             AllowedPriorities,
             "Öncelik Düşük, Orta veya Yüksek olmalıdır.");
+        string? dueDate = NormalizeOptionalFilter(
+            query.DueDate,
+            ["overdue", "today", "upcoming", "none"],
+            "Son tarih filtresi overdue, today, upcoming veya none olmalıdır.")
+            ?.ToLowerInvariant();
         string sortOrder = query.SortOrder?.Trim().ToLowerInvariant() ?? "desc";
 
         if (sortOrder is not ("asc" or "desc"))
@@ -243,6 +250,7 @@ public class TaskService(
             search,
             status,
             priority,
+            dueDate,
             query.Page,
             query.PageSize,
             sortOrder);
@@ -290,12 +298,28 @@ public class TaskService(
             query = query.Where(task => task.Priority == filters.Priority);
         }
 
+        DateTime today = DateTime.UtcNow.Date;
+
+        query = filters.DueDate switch
+        {
+            "overdue" => query.Where(task =>
+                task.DueDate.HasValue &&
+                task.DueDate.Value < today &&
+                task.Status != "Tamamlandı"),
+            "today" => query.Where(task => task.DueDate == today),
+            "upcoming" => query.Where(task => task.DueDate > today),
+            "none" => query.Where(task => task.DueDate == null),
+            _ => query
+        };
+
         return query;
     }
 
     private async Task<TaskSummaryResponse> GetSummaryAsync(
         CancellationToken cancellationToken)
     {
+        DateTime today = DateTime.UtcNow.Date;
+
         return await dbContext.TaskItems
             .AsNoTracking()
             .GroupBy(_ => 1)
@@ -303,7 +327,11 @@ public class TaskService(
                 group.Count(),
                 group.Count(task => task.Status == "Açık"),
                 group.Count(task => task.Status == "Devam Ediyor"),
-                group.Count(task => task.Status == "Tamamlandı")))
+                group.Count(task => task.Status == "Tamamlandı"),
+                group.Count(task =>
+                    task.DueDate.HasValue &&
+                    task.DueDate.Value < today &&
+                    task.Status != "Tamamlandı")))
             .SingleOrDefaultAsync(cancellationToken)
             ?? TaskSummaryResponse.Empty;
     }
@@ -368,7 +396,11 @@ public class TaskService(
             throw new ArgumentException("Görev bilgileri zorunludur.");
         }
 
-        return NormalizeTaskInput(request.Title, request.Priority, request.Description);
+        return NormalizeTaskInput(
+            request.Title,
+            request.Priority,
+            request.Description,
+            request.DueDate);
     }
 
     private static TaskInput NormalizeUpdateRequest(UpdateTaskRequest? request)
@@ -378,18 +410,41 @@ public class TaskService(
             throw new ArgumentException("Görev bilgileri zorunludur.");
         }
 
-        return NormalizeTaskInput(request.Title, request.Priority, request.Description);
+        return NormalizeTaskInput(
+            request.Title,
+            request.Priority,
+            request.Description,
+            request.DueDate);
     }
 
     private static TaskInput NormalizeTaskInput(
         string? title,
         string? priority,
-        string? description)
+        string? description,
+        DateTime? dueDate)
     {
         return new TaskInput(
             NormalizeTitle(title),
             NormalizePriority(priority),
-            NormalizeDescription(description));
+            NormalizeDescription(description),
+            NormalizeDueDate(dueDate));
+    }
+
+    private static DateTime? NormalizeDueDate(DateTime? dueDate)
+    {
+        if (!dueDate.HasValue)
+        {
+            return null;
+        }
+
+        DateTime normalizedDueDate = dueDate.Value.Date;
+
+        if (normalizedDueDate.Year is < 2020 or > 2100)
+        {
+            throw new ArgumentException("Son tarih 2020 ile 2100 arasında olmalıdır.");
+        }
+
+        return normalizedDueDate;
     }
 
     private static TaskItem CreateTaskItem(TaskInput input)
@@ -404,6 +459,7 @@ public class TaskService(
         task.Title = input.Title;
         task.Priority = input.Priority;
         task.Description = input.Description;
+        task.DueDate = input.DueDate;
     }
 
     private Task<TaskItem?> FindTaskAsync(
@@ -417,12 +473,14 @@ public class TaskService(
     private readonly record struct TaskInput(
         string Title,
         string Priority,
-        string Description);
+        string Description,
+        DateTime? DueDate);
 
     private readonly record struct ValidatedTaskQuery(
         string? Search,
         string? Status,
         string? Priority,
+        string? DueDate,
         int Page,
         int PageSize,
         string SortOrder);

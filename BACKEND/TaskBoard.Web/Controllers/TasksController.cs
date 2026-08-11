@@ -56,7 +56,8 @@ public class TasksController(ITaskService taskService) : Controller
                 {
                     Title = model.Title,
                     Priority = model.Priority,
-                    Description = model.Description
+                    Description = model.Description,
+                    DueDate = model.DueDate
                 },
                 cancellationToken);
         }

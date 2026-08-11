@@ -36,6 +36,8 @@ public class TaskBoardDbContext(
                 .HasMaxLength(30)
                 .HasDefaultValue("Açık");
 
+            entity.Property(task => task.DueDate);
+
             entity.Property(task => task.CreatedAt)
                 .IsRequired()
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");

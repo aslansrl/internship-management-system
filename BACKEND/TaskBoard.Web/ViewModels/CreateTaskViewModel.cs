@@ -20,4 +20,8 @@ public class CreateTaskViewModel
     [Display(Name = "Açıklama")]
     [StringLength(500, ErrorMessage = "Açıklama en fazla 500 karakter olabilir.")]
     public string? Description { get; set; }
+
+    [Display(Name = "Son tarih")]
+    [DataType(DataType.Date)]
+    public DateTime? DueDate { get; set; }
 }

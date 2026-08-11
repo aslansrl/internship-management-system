@@ -42,6 +42,13 @@
             <small>İsteğe bağlı, en fazla 500 karakter.</small>
         </div>
 
+        <div class="form-group">
+            <label asp-for="DueDate"></label>
+            <input asp-for="DueDate" type="date" />
+            <span asp-validation-for="DueDate" class="field-validation"></span>
+            <small>İsteğe bağlı. Geciken görevler panelde ayrıca gösterilir.</small>
+        </div>
+
         <div class="form-actions">
             <button class="primary-button submit-button" type="submit">Görevi kaydet</button>
             <a class="secondary-button" asp-action="Index">İptal</a>

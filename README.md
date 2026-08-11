@@ -196,6 +196,16 @@ JavaScript kod mimarisi modern frontend geliştirme prensiplerine göre güncell
 - Yeni sorgu davranışlarıyla birlikte servis test kapsamı 14 test senaryosuna çıkarıldı.
 - 5 dakikalık demo akışı, üç review issue'u, 3 slaytlık sunum ve kişisel staj değerlendirmesi teslim paketine eklendi.
 
+## 📅 Gün 21 - Son Tarih Takibi ve Geciken Görevler
+
+- Görev modeline isteğe bağlı `DueDate` alanı eklendi; mevcut verileri koruyan EF Core migration hazırlandı.
+- Yeni görev ekleme ve düzenleme akışları son tarih bilgisini API ve MVC üzerinden kaydediyor.
+- `GET /api/tasks` endpointi `overdue`, `today`, `upcoming` ve `none` son tarih filtrelerini destekliyor.
+- Tamamlanmamış ve son tarihi geçmiş görevler için genel özete `overdue` sayacı eklendi.
+- Frontend dashboarduna “Geciken” KPI kartı ve görev tablosuna renkli son tarih durumları eklendi.
+- Filtre state'i diğer filtrelerle birlikte URL'de korunuyor ve “Filtreleri Temizle” işlemiyle sıfırlanıyor.
+- Son tarih kaydı, filtreleri, geciken özet hesabı ve geçersiz tarih senaryolarıyla test kapsamı 18 senaryoya çıkarıldı.
+
 ## Proje Yapısı
 
 ```

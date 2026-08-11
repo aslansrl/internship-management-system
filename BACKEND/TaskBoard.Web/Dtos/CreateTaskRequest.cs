@@ -17,4 +17,7 @@ public class CreateTaskRequest
 
     [StringLength(500, ErrorMessage = "Açıklama en fazla 500 karakter olabilir.")]
     public string? Description { get; set; }
+
+    [DataType(DataType.Date)]
+    public DateTime? DueDate { get; set; }
 }
