@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using TaskBoard.Web.Authentication;
 using TaskBoard.Web.Data;
 using TaskBoard.Web.ErrorHandling;
+using TaskBoard.Web.Health;
 using TaskBoard.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -39,6 +41,9 @@ builder.Services.AddProblemDetails(options =>
     };
 });
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services
+    .AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>("database");
 builder.Services.Configure<DemoUserOptions>(
     builder.Configuration.GetSection(DemoUserOptions.SectionName));
 builder.Services
@@ -152,6 +157,9 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// FRONTEND klasörü ayrı bir Live Server yerine ASP.NET Core tarafından
+// aynı 5500 portunda sunulur. Görev panelinin dosyaları giriş yapılmadan
+// indirilemesin diye fiziksel dosya sunucusundan önce oturum kontrol edilir.
 app.Use(async (context, next) =>
 {
     if (context.Request.Path.StartsWithSegments("/FRONTEND") &&
@@ -177,9 +185,18 @@ app.UseFileServer(new FileServerOptions
     EnableDefaultFiles = true
 });
 
+app.MapHealthChecks("/health", new HealthCheckOptions
+{
+    ResponseWriter = HealthCheckResponseWriter.WriteAsync
+}).AllowAnonymous();
+
 app.MapControllers();
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();
+
+public partial class Program
+{
+}

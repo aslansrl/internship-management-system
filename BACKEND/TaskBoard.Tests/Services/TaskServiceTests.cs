@@ -61,7 +61,7 @@ public sealed class TaskServiceTests : IAsyncLifetime
         {
             Title = "  Testleri çalıştır  ",
             Priority = "Yüksek",
-            Description = "  Gün 21 doğrulaması  ",
+            Description = "  Son tarih doğrulaması  ",
             DueDate = new DateTime(2026, 8, 21, 15, 30, 0)
         };
 
@@ -72,7 +72,7 @@ public sealed class TaskServiceTests : IAsyncLifetime
         TaskItem? savedTask = await dbContext.TaskItems.SingleOrDefaultAsync();
         Assert.NotNull(savedTask);
         Assert.Equal("Testleri çalıştır", result.Title);
-        Assert.Equal("Gün 21 doğrulaması", savedTask.Description);
+        Assert.Equal("Son tarih doğrulaması", savedTask.Description);
         Assert.Equal("Açık", savedTask.Status);
         Assert.Equal(new DateTime(2026, 8, 21), savedTask.DueDate);
     }

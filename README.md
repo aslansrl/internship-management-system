@@ -206,6 +206,18 @@ JavaScript kod mimarisi modern frontend geliştirme prensiplerine göre güncell
 - Filtre state'i diğer filtrelerle birlikte URL'de korunuyor ve “Filtreleri Temizle” işlemiyle sıfırlanıyor.
 - Son tarih kaydı, filtreleri, geciken özet hesabı ve geçersiz tarih senaryolarıyla test kapsamı 18 senaryoya çıkarıldı.
 
+# Gün 22 – Sağlık Kontrolü ve API Entegrasyon Testleri
+- Uygulama ve SQLite bağlantısını doğrulayan `GET /health` endpointi eklendi.
+- `WebApplicationFactory` ile 4 HTTP entegrasyon testi hazırlandı.
+- Testler sağlık kontrolü, yetkisiz erişim, Admin CRUD ve User rol yetkisini kapsar.
+- Toplam test sayısı 22'dir; beklenen sonuç `22 passed, 0 failed`dır.
+- Ana sayfa, giriş, görev paneli, API ve sağlık kontrolü `localhost:5500` üzerinde çalışır.
+- Gereksinim: .NET 8 SDK.
+- Çalıştırma: `dotnet restore TaskBoard.sln` → `dotnet build TaskBoard.sln -c Release` → `dotnet test TaskBoard.sln -c Release`.
+- Uygulama: `dotnet run --project BACKEND\TaskBoard.Web\TaskBoard.Web.csproj --launch-profile http`
+- Commit: `git commit -m "Sağlık kontrolü ve API entegrasyon testleri eklendi"`
+
+
 ## Proje Yapısı
 
 ```
