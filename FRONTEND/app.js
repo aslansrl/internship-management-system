@@ -24,6 +24,7 @@ let currentUser = null;
 let activeRequestController = null;
 let searchDebounceTimer = null;
 let hasLoadedTasks = false;
+let activeEditSnapshot = null;
 let queryState = { ...DEFAULT_QUERY };
 let pageState = createEmptyPageState();
 
@@ -66,6 +67,18 @@ const userPanel = document.querySelector('#user-panel');
 const currentUsername = document.querySelector('#current-username');
 const currentUserRole = document.querySelector('#current-user-role');
 const logoutButton = document.querySelector('#logout-button');
+const editDialog = document.querySelector('#edit-task-dialog');
+const editForm = document.querySelector('#edit-task-form');
+const editTaskIdInput = document.querySelector('#edit-task-id');
+const editTaskVersionInput = document.querySelector('#edit-task-version');
+const editTitleInput = document.querySelector('#edit-title');
+const editPrioritySelect = document.querySelector('#edit-priority');
+const editDescriptionInput = document.querySelector('#edit-description');
+const editDueDateInput = document.querySelector('#edit-due-date');
+const editFormMessage = document.querySelector('#edit-form-message');
+const editSubmitButton = document.querySelector('#edit-submit-button');
+const editDialogCloseButton = document.querySelector('#edit-dialog-close-button');
+const editDialogCancelButton = document.querySelector('#edit-dialog-cancel-button');
 
 form.addEventListener('submit', handleCreateTask);
 refreshButton.addEventListener('click', () => loadTasks({
@@ -82,8 +95,15 @@ previousPageButton.addEventListener('click', () => changePage(-1));
 nextPageButton.addEventListener('click', () => changePage(1));
 tableBody.addEventListener('click', handleTaskAction);
 logoutButton.addEventListener('click', handleLogout);
+editForm.addEventListener('submit', handleEditTask);
+editDialogCloseButton.addEventListener('click', requestCloseEditDialog);
+editDialogCancelButton.addEventListener('click', requestCloseEditDialog);
+editDialog.addEventListener('cancel', handleEditDialogCancel);
+editDialog.addEventListener('click', handleEditDialogBackdropClick);
+window.addEventListener('beforeunload', handleBeforeUnload);
 
 dueDateInput.min = getTodayIsoDate();
+editDueDateInput.min = getTodayIsoDate();
 
 async function initializeApp() {
   restoreQueryStateFromUrl();
@@ -254,11 +274,27 @@ function handleTaskAction(event) {
 
 async function saveTaskStatus(actionButton) {
   const taskId = Number(actionButton.dataset.id);
+  const task = tasks.find(item => item.id === taskId);
   const statusSelect = document.querySelector(`#status-${taskId}`);
+
+  if (!task) {
+    showAppMessage('Durumu güncellenecek görev bulunamadı.', 'error');
+    return;
+  }
+
+  if (statusSelect.value === task.status) {
+    showAppMessage('Görev durumunda değişiklik yapılmadı.', 'info');
+    return;
+  }
+
   setActionLoading(actionButton, true, 'Kaydediliyor...');
 
   try {
-    const updatedTask = await updateTaskStatusRequest(taskId, statusSelect.value);
+    const updatedTask = await updateTaskStatusRequest(
+      taskId,
+      statusSelect.value,
+      task.version
+    );
     setConnectionState(true);
     await loadTasks({
       successMessage: `“${updatedTask.title}” görevinin durumu güncellendi.`,
@@ -266,6 +302,11 @@ async function saveTaskStatus(actionButton) {
     });
   } catch (error) {
     logClientError('Durum güncellenemedi', error);
+
+    if (error.statusCode === 409) {
+      await loadTasks({ showLoading: false });
+    }
+
     showAppMessage(error.message, 'error', getErrorSource(error));
   } finally {
     setActionLoading(actionButton, false);
@@ -284,7 +325,11 @@ async function completeTask(actionButton) {
   setActionLoading(actionButton, true, 'Tamamlanıyor...');
 
   try {
-    const updatedTask = await updateTaskStatusRequest(taskId, 'Tamamlandı');
+    const updatedTask = await updateTaskStatusRequest(
+      taskId,
+      'Tamamlandı',
+      task.version
+    );
     setConnectionState(true);
     await loadTasks({
       successMessage: `“${updatedTask.title}” görevi tamamlandı.`,
@@ -292,13 +337,18 @@ async function completeTask(actionButton) {
     });
   } catch (error) {
     logClientError('Görev tamamlanamadı', error);
+
+    if (error.statusCode === 409) {
+      await loadTasks({ showLoading: false });
+    }
+
     showAppMessage(error.message, 'error', getErrorSource(error));
   } finally {
     setActionLoading(actionButton, false);
   }
 }
 
-async function editTask(actionButton) {
+function editTask(actionButton) {
   const taskId = Number(actionButton.dataset.id);
   const task = tasks.find(item => item.id === taskId);
 
@@ -307,55 +357,52 @@ async function editTask(actionButton) {
     return;
   }
 
-  const title = window.prompt('Yeni görev başlığını yazın:', task.title);
+  editTaskIdInput.value = String(task.id);
+  editTaskVersionInput.value = String(task.version);
+  editTitleInput.value = task.title;
+  editPrioritySelect.value = task.priority;
+  editDescriptionInput.value = task.description ?? '';
+  editDueDateInput.value = task.dueDate?.slice(0, 10) ?? '';
+  hideEditFormMessage();
+  activeEditSnapshot = serializeEditPayload(getEditPayload());
+  editDialog.showModal();
+  editTitleInput.focus();
+}
 
-  if (title === null) {
+async function handleEditTask(event) {
+  event.preventDefault();
+  hideEditFormMessage();
+
+  const taskId = Number(editTaskIdInput.value);
+  const payload = getEditPayload();
+  const validationError = validateTaskForm(payload, {
+    title: editTitleInput,
+    priority: editPrioritySelect,
+    description: editDescriptionInput,
+    dueDate: editDueDateInput
+  });
+
+  if (validationError) {
+    showEditFormMessage(validationError.message, 'error', 'Frontend doğrulaması');
+    validationError.field.focus();
     return;
   }
 
-  const priority = window.prompt(
-    'Yeni önceliği yazın (Düşük, Orta veya Yüksek):',
-    task.priority
-  );
-
-  if (priority === null) {
+  if (serializeEditPayload(payload) === activeEditSnapshot) {
+    showEditFormMessage('Kaydedilecek bir değişiklik yapılmadı.', 'info');
     return;
   }
 
-  const dueDate = window.prompt(
-    'Yeni son tarihi YYYY-AA-GG biçiminde yazın. Tarihi kaldırmak için boş bırakın:',
-    task.dueDate?.slice(0, 10) ?? ''
-  );
-
-  if (dueDate === null) {
-    return;
-  }
-
-  if (!title.trim()) {
-    showAppMessage('Görev başlığı boş bırakılamaz.', 'error');
-    return;
-  }
-
-  if (!['Düşük', 'Orta', 'Yüksek'].includes(priority)) {
-    showAppMessage('Öncelik Düşük, Orta veya Yüksek olmalıdır.', 'error');
-    return;
-  }
-
-  if (dueDate.trim() && !isValidDateInput(dueDate.trim())) {
-    showAppMessage('Son tarihi YYYY-AA-GG biçiminde geçerli bir tarih olarak yazın.', 'error');
-    return;
-  }
-
-  setActionLoading(actionButton, true, 'Güncelleniyor...');
+  setEditSubmitLoading(true);
 
   try {
     const updatedTask = await updateTaskRequest(taskId, {
-      title: title.trim(),
-      priority,
-      description: task.description,
-      dueDate: toApiDate(dueDate.trim())
+      ...payload,
+      version: Number(editTaskVersionInput.value)
     });
 
+    activeEditSnapshot = null;
+    editDialog.close();
     setConnectionState(true);
     await loadTasks({
       successMessage: `“${updatedTask.title}” görevi güncellendi.`,
@@ -363,10 +410,66 @@ async function editTask(actionButton) {
     });
   } catch (error) {
     logClientError('Görev güncellenemedi', error);
-    showAppMessage(error.message, 'error', getErrorSource(error));
+
+    if (error.statusCode === 409) {
+      activeEditSnapshot = null;
+      editDialog.close();
+      await loadTasks({ showLoading: false });
+      showAppMessage(error.message, 'error', getErrorSource(error));
+    } else {
+      showEditFormMessage(error.message, 'error', getErrorSource(error));
+    }
   } finally {
-    setActionLoading(actionButton, false);
+    setEditSubmitLoading(false);
   }
+}
+
+function getEditPayload() {
+  return {
+    title: editTitleInput.value.trim(),
+    priority: editPrioritySelect.value,
+    description: editDescriptionInput.value.trim(),
+    dueDate: toApiDate(editDueDateInput.value)
+  };
+}
+
+function serializeEditPayload(payload) {
+  return JSON.stringify(payload);
+}
+
+function isEditFormDirty() {
+  return editDialog.open &&
+    activeEditSnapshot !== null &&
+    serializeEditPayload(getEditPayload()) !== activeEditSnapshot;
+}
+
+function requestCloseEditDialog() {
+  if (isEditFormDirty() && !window.confirm('Kaydedilmemiş değişiklikler silinsin mi?')) {
+    return;
+  }
+
+  activeEditSnapshot = null;
+  editDialog.close();
+}
+
+function handleEditDialogCancel(event) {
+  event.preventDefault();
+  requestCloseEditDialog();
+}
+
+function handleEditDialogBackdropClick(event) {
+  if (event.target === editDialog) {
+    requestCloseEditDialog();
+  }
+}
+
+function handleBeforeUnload(event) {
+  if (!isEditFormDirty()) {
+    return;
+  }
+
+  event.preventDefault();
+  event.returnValue = '';
 }
 
 async function removeTask(actionButton) {
@@ -741,6 +844,15 @@ function setSubmitLoading(isLoading) {
   submitButton.textContent = isLoading ? 'Gönderiliyor...' : 'API’ye Gönder';
 }
 
+function setEditSubmitLoading(isLoading) {
+  editSubmitButton.disabled = isLoading;
+  editDialogCancelButton.disabled = isLoading;
+  editDialogCloseButton.disabled = isLoading;
+  editSubmitButton.textContent = isLoading
+    ? 'Kaydediliyor...'
+    : 'Değişiklikleri Kaydet';
+}
+
 function setRefreshLoading(isLoading) {
   refreshButton.disabled = isLoading;
   refreshButton.textContent = isLoading ? 'Yükleniyor...' : 'Yenile';
@@ -776,39 +888,44 @@ function setApplicationDisabled(isDisabled) {
   });
 }
 
-function validateTaskForm(payload) {
+function validateTaskForm(payload, fields = {
+  title: titleInput,
+  priority: prioritySelect,
+  description: descriptionInput,
+  dueDate: dueDateInput
+}) {
   if (!payload.title) {
     return {
       message: 'Görev başlığı boş bırakılamaz.',
-      field: titleInput
+      field: fields.title
     };
   }
 
   if (payload.title.length > 80) {
     return {
       message: 'Görev başlığı en fazla 80 karakter olabilir.',
-      field: titleInput
+      field: fields.title
     };
   }
 
   if (!['Düşük', 'Orta', 'Yüksek'].includes(payload.priority)) {
     return {
       message: 'Düşük, Orta veya Yüksek önceliklerinden birini seçin.',
-      field: prioritySelect
+      field: fields.priority
     };
   }
 
   if (payload.description.length > 500) {
     return {
       message: 'Açıklama en fazla 500 karakter olabilir.',
-      field: descriptionInput
+      field: fields.description
     };
   }
 
   if (payload.dueDate && !isValidDateInput(payload.dueDate.slice(0, 10))) {
     return {
       message: 'Son tarih 2020 ile 2100 arasında geçerli bir tarih olmalıdır.',
-      field: dueDateInput
+      field: fields.dueDate
     };
   }
 
@@ -820,6 +937,7 @@ function getErrorSource(error) {
     'backend-validation': 'Backend doğrulaması',
     authorization: 'Yetkilendirme',
     'not-found': 'API yanıtı',
+    conflict: 'Eşzamanlı güncelleme',
     server: 'Güvenli sunucu hatası',
     network: 'Bağlantı hatası'
   };
@@ -865,6 +983,14 @@ function showFormMessage(message, type = 'info', source = '') {
 
 function hideFormMessage() {
   formMessage.hidden = true;
+}
+
+function showEditFormMessage(message, type = 'info', source = '') {
+  setMessage(editFormMessage, message, type, source);
+}
+
+function hideEditFormMessage() {
+  editFormMessage.hidden = true;
 }
 
 function escapeHtml(value) {

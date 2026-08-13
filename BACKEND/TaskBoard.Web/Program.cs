@@ -157,9 +157,6 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// FRONTEND klasörü ayrı bir Live Server yerine ASP.NET Core tarafından
-// aynı 5500 portunda sunulur. Görev panelinin dosyaları giriş yapılmadan
-// indirilemesin diye fiziksel dosya sunucusundan önce oturum kontrol edilir.
 app.Use(async (context, next) =>
 {
     if (context.Request.Path.StartsWithSegments("/FRONTEND") &&

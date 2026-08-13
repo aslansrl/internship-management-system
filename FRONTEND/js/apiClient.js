@@ -106,6 +106,10 @@ function getErrorCategory(statusCode) {
     return 'not-found';
   }
 
+  if (statusCode === 409) {
+    return 'conflict';
+  }
+
   if (statusCode >= 500) {
     return 'server';
   }
@@ -142,10 +146,10 @@ export function updateTask(taskId, task) {
   });
 }
 
-export function updateTaskStatus(taskId, status) {
+export function updateTaskStatus(taskId, status, version) {
   return request(`/tasks/${taskId}/status`, {
     method: 'PATCH',
-    body: JSON.stringify({ status })
+    body: JSON.stringify({ status, version })
   });
 }
 

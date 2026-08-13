@@ -72,7 +72,11 @@ public sealed class TaskApiIntegrationTests
         // Act - Update status and read back
         HttpResponseMessage statusResponse = await client.PatchAsJsonAsync(
             $"/api/tasks/{createdTask.Id}/status",
-            new UpdateTaskStatusRequest { Status = "Tamamlandı" });
+            new UpdateTaskStatusRequest
+            {
+                Status = "Tamamlandı",
+                Version = createdTask.Version
+            });
         TaskResponse? updatedTask = await client.GetFromJsonAsync<TaskResponse>(
             $"/api/tasks/{createdTask.Id}");
 
@@ -80,6 +84,7 @@ public sealed class TaskApiIntegrationTests
         Assert.Equal(HttpStatusCode.OK, statusResponse.StatusCode);
         Assert.NotNull(updatedTask);
         Assert.Equal("Tamamlandı", updatedTask!.Status);
+        Assert.Equal(createdTask.Version + 1, updatedTask.Version);
 
         // Act - Delete
         HttpResponseMessage deleteResponse = await client.DeleteAsync(
@@ -116,6 +121,51 @@ public sealed class TaskApiIntegrationTests
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.NotNull(await adminClient.GetFromJsonAsync<TaskResponse>(
             $"/api/tasks/{createdTask.Id}"));
+    }
+
+    [Fact]
+    public async Task Admin_ShouldReceiveConflict_WhenUpdatingWithStaleVersion()
+    {
+        // Arrange
+        using var factory = new TaskBoardWebApplicationFactory();
+        using HttpClient client = CreateAuthenticatedClient(factory, "Admin");
+        TaskResponse createdTask = Assert.IsType<TaskResponse>(
+            await (await client.PostAsJsonAsync(
+                "/api/tasks",
+                new CreateTaskRequest
+                {
+                    Title = "Çakışma kontrolü",
+                    Priority = "Orta"
+                })).Content.ReadFromJsonAsync<TaskResponse>());
+        var firstUpdate = new UpdateTaskRequest
+        {
+            Title = "İlk güncelleme",
+            Priority = "Yüksek",
+            Version = createdTask.Version
+        };
+        HttpResponseMessage firstResponse = await client.PutAsJsonAsync(
+            $"/api/tasks/{createdTask.Id}",
+            firstUpdate);
+
+        // Act
+        HttpResponseMessage staleResponse = await client.PutAsJsonAsync(
+            $"/api/tasks/{createdTask.Id}",
+            new UpdateTaskRequest
+            {
+                Title = "Eski sürümle güncelleme",
+                Priority = "Düşük",
+                Version = createdTask.Version
+            });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, firstResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, staleResponse.StatusCode);
+        using JsonDocument problem = JsonDocument.Parse(
+            await staleResponse.Content.ReadAsStringAsync());
+        Assert.Equal(409, problem.RootElement.GetProperty("status").GetInt32());
+        Assert.Equal(
+            "Görev güncel değil.",
+            problem.RootElement.GetProperty("title").GetString());
     }
 
     private static HttpClient CreateClient(

@@ -206,7 +206,7 @@ JavaScript kod mimarisi modern frontend geliştirme prensiplerine göre güncell
 - Filtre state'i diğer filtrelerle birlikte URL'de korunuyor ve “Filtreleri Temizle” işlemiyle sıfırlanıyor.
 - Son tarih kaydı, filtreleri, geciken özet hesabı ve geçersiz tarih senaryolarıyla test kapsamı 18 senaryoya çıkarıldı.
 
-# Gün 22 – Sağlık Kontrolü ve API Entegrasyon Testleri
+## Gün 22 – Sağlık Kontrolü ve API Entegrasyon Testleri
 - Uygulama ve SQLite bağlantısını doğrulayan `GET /health` endpointi eklendi.
 - `WebApplicationFactory` ile 4 HTTP entegrasyon testi hazırlandı.
 - Testler sağlık kontrolü, yetkisiz erişim, Admin CRUD ve User rol yetkisini kapsar.
@@ -216,6 +216,16 @@ JavaScript kod mimarisi modern frontend geliştirme prensiplerine göre güncell
 - Çalıştırma: `dotnet restore TaskBoard.sln` → `dotnet build TaskBoard.sln -c Release` → `dotnet test TaskBoard.sln -c Release`.
 - Uygulama: `dotnet run --project BACKEND\TaskBoard.Web\TaskBoard.Web.csproj --launch-profile http`
 - Commit: `git commit -m "Sağlık kontrolü ve API entegrasyon testleri eklendi"`
+
+## Gün 23 – Görev Düzenleme Deneyimi
+- `prompt` tabanlı düzenleme erişilebilir modal forma dönüştürüldü.
+- Başlık, öncelik, açıklama ve son tarih tek formdan güncellenebiliyor.
+- Değişiklik yapılmadığında gereksiz `PUT` isteği gönderilmiyor.
+- Kaydedilmemiş değişikliklerde kullanıcıya çıkış uyarısı gösteriliyor.
+- Görevlere sürüm numarası eklenerek eşzamanlı güncelleme kontrolü sağlandı.
+- Eski sürümle gelen isteklerde API `409 Conflict` döndürüyor.
+- Migration mevcut görevleri koruyarak `Version = 1` alanını ekliyor.
+- Test kapsamı 25 senaryoya çıkarıldı.
 
 
 ## Proje Yapısı

@@ -14,6 +14,10 @@ public sealed class GlobalExceptionHandler(
     {
         (int statusCode, string title, string detail) = exception switch
         {
+            TaskConflictException => (
+                StatusCodes.Status409Conflict,
+                "Görev güncel değil.",
+                exception.Message),
             ArgumentException => (
                 StatusCodes.Status400BadRequest,
                 "Doğrulama hatası.",

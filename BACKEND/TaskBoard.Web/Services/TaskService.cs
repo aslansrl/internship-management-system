@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TaskBoard.Web.Data;
 using TaskBoard.Web.Dtos;
+using TaskBoard.Web.ErrorHandling;
 using TaskBoard.Web.Models;
 
 namespace TaskBoard.Web.Services;
@@ -48,7 +49,8 @@ public class TaskService(
                 task.Priority,
                 task.Status,
                 task.DueDate,
-                task.CreatedAt))
+                task.CreatedAt,
+                task.Version))
             .ToListAsync(cancellationToken);
 
         TaskSummaryResponse summary = await GetSummaryAsync(cancellationToken);
@@ -78,7 +80,8 @@ public class TaskService(
                 task.Priority,
                 task.Status,
                 task.DueDate,
-                task.CreatedAt))
+                task.CreatedAt,
+                task.Version))
             .FirstOrDefaultAsync(cancellationToken);
     }
 
@@ -118,14 +121,17 @@ public class TaskService(
             return null;
         }
 
+        EnsureCurrentVersion(id, task.Version, request.Version);
+
         logger.LogInformation(
             "Görev güncelleniyor. TaskId: {TaskId}, Priority: {Priority}",
             id,
             input.Priority);
 
         ApplyTaskInput(task, input);
+        task.Version++;
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        await SaveChangesWithConflictHandlingAsync(id, cancellationToken);
 
         logger.LogInformation("Görev güncellendi. TaskId: {TaskId}", id);
 
@@ -152,13 +158,16 @@ public class TaskService(
             return null;
         }
 
+        EnsureCurrentVersion(id, task.Version, request.Version);
+
         logger.LogInformation(
             "Görev durumu güncelleniyor. TaskId: {TaskId}, Status: {Status}",
             id,
             status);
 
         task.Status = status;
-        await dbContext.SaveChangesAsync(cancellationToken);
+        task.Version++;
+        await SaveChangesWithConflictHandlingAsync(id, cancellationToken);
 
         logger.LogInformation(
             "Görev durumu güncellendi. TaskId: {TaskId}, Status: {Status}",
@@ -185,7 +194,7 @@ public class TaskService(
         logger.LogInformation("Görev siliniyor. TaskId: {TaskId}", id);
 
         dbContext.TaskItems.Remove(task);
-        await dbContext.SaveChangesAsync(cancellationToken);
+        await SaveChangesWithConflictHandlingAsync(id, cancellationToken);
 
         logger.LogInformation("Görev silindi. TaskId: {TaskId}", id);
 
@@ -197,6 +206,22 @@ public class TaskService(
         if (id <= 0)
         {
             throw new ArgumentException("Görev kimliği pozitif bir sayı olmalıdır.");
+        }
+    }
+
+    private static void EnsureCurrentVersion(
+        int taskId,
+        int currentVersion,
+        int requestedVersion)
+    {
+        if (requestedVersion < 1)
+        {
+            throw new ArgumentException("Görev sürümü geçersizdir.");
+        }
+
+        if (currentVersion != requestedVersion)
+        {
+            throw new TaskConflictException(taskId);
         }
     }
 
@@ -449,7 +474,7 @@ public class TaskService(
 
     private static TaskItem CreateTaskItem(TaskInput input)
     {
-        var task = new TaskItem { Status = "Açık" };
+        var task = new TaskItem { Status = "Açık", Version = 1 };
         ApplyTaskInput(task, input);
         return task;
     }
@@ -468,6 +493,20 @@ public class TaskService(
     {
         return dbContext.TaskItems
             .FirstOrDefaultAsync(task => task.Id == id, cancellationToken);
+    }
+
+    private async Task SaveChangesWithConflictHandlingAsync(
+        int taskId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new TaskConflictException(taskId);
+        }
     }
 
     private readonly record struct TaskInput(

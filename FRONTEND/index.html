@@ -225,6 +225,77 @@
     </div>
   </main>
 
+  <dialog
+    class="edit-dialog"
+    id="edit-task-dialog"
+    aria-labelledby="edit-dialog-title"
+    aria-describedby="edit-dialog-description">
+    <div class="edit-dialog-header">
+      <div>
+        <p class="eyebrow">PUT /api/tasks/{id}</p>
+        <h2 id="edit-dialog-title">Görevi Düzenle</h2>
+        <p id="edit-dialog-description">
+          Görev bilgilerini güncelleyin. Kaydedilmemiş değişikliklerde çıkmadan önce uyarılırsınız.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="dialog-close-button"
+        id="edit-dialog-close-button"
+        aria-label="Düzenleme penceresini kapat">
+        &times;
+      </button>
+    </div>
+
+    <form id="edit-task-form" class="edit-form" novalidate>
+      <input type="hidden" id="edit-task-id">
+      <input type="hidden" id="edit-task-version">
+
+      <div class="form-group">
+        <label for="edit-title">Görev Başlığı</label>
+        <input type="text" id="edit-title" maxlength="80" autocomplete="off" required>
+        <small>En fazla 80 karakter.</small>
+      </div>
+
+      <div class="form-group">
+        <label for="edit-priority">Öncelik</label>
+        <select id="edit-priority" required>
+          <option value="Düşük">Düşük</option>
+          <option value="Orta">Orta</option>
+          <option value="Yüksek">Yüksek</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="edit-description">Açıklama</label>
+        <textarea id="edit-description" rows="5" maxlength="500"></textarea>
+        <small>İsteğe bağlı, en fazla 500 karakter.</small>
+      </div>
+
+      <div class="form-group">
+        <label for="edit-due-date">Son Tarih</label>
+        <input type="date" id="edit-due-date">
+        <small>Son tarihi kaldırmak için alanı boş bırakabilirsiniz.</small>
+      </div>
+
+      <p
+        class="form-message"
+        id="edit-form-message"
+        role="status"
+        aria-live="polite"
+        hidden></p>
+
+      <div class="edit-dialog-actions">
+        <button type="button" class="btn-dialog-cancel" id="edit-dialog-cancel-button">
+          Vazgeç
+        </button>
+        <button type="submit" class="btn-primary btn-dialog-save" id="edit-submit-button">
+          Değişiklikleri Kaydet
+        </button>
+      </div>
+    </form>
+  </dialog>
+
   <footer class="page-footer">
     <p>&copy; 2026 Akıllı Staj Yönetim Sistemi</p>
   </footer>

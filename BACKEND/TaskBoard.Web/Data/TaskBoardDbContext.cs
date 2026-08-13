@@ -38,6 +38,11 @@ public class TaskBoardDbContext(
 
             entity.Property(task => task.DueDate);
 
+            entity.Property(task => task.Version)
+                .IsRequired()
+                .HasDefaultValue(1)
+                .IsConcurrencyToken();
+
             entity.Property(task => task.CreatedAt)
                 .IsRequired()
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");

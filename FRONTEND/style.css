@@ -697,6 +697,98 @@ textarea {
   margin: 0;
 }
 
+.edit-dialog {
+  width: min(620px, calc(100% - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28);
+}
+
+.edit-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.64);
+  backdrop-filter: blur(2px);
+}
+
+.edit-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px 26px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.edit-dialog-header h2 {
+  margin: 5px 0 7px;
+  font-size: 25px;
+}
+
+.edit-dialog-header p:last-child {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.dialog-close-button {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--muted);
+  background: #f9fafb;
+  cursor: pointer;
+  font-size: 25px;
+  line-height: 1;
+}
+
+.dialog-close-button:hover {
+  color: var(--text);
+  background: #f2f4f7;
+}
+
+.edit-form {
+  padding: 24px 26px 26px;
+}
+
+.edit-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.btn-dialog-cancel,
+.btn-dialog-save {
+  width: auto;
+  min-width: 120px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.btn-dialog-cancel {
+  border: 1px solid #b8c2cc;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.btn-dialog-cancel:hover {
+  background: #f2f4f7;
+}
+
+.btn-dialog-cancel:disabled,
+.dialog-close-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -768,10 +860,25 @@ textarea {
   .card {
     padding: 22px 18px;
   }
+
+  .edit-dialog-header,
+  .edit-form {
+    padding-inline: 20px;
+  }
 }
 
 @media (max-width: 420px) {
   .dashboard-grid {
     grid-template-columns: 1fr;
+  }
+
+  .edit-dialog-actions {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+
+  .btn-dialog-cancel,
+  .btn-dialog-save {
+    width: 100%;
   }
 }

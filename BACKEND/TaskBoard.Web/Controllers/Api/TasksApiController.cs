@@ -52,6 +52,7 @@ public class TasksApiController(ITaskService taskService) : ControllerBase
     [HttpPut("{id:int}")]
     [ProducesResponseType(typeof(TaskResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<TaskResponse>> Update(
         int id,
@@ -71,6 +72,7 @@ public class TasksApiController(ITaskService taskService) : ControllerBase
     [HttpPatch("{id:int}/status")]
     [ProducesResponseType(typeof(TaskResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<TaskResponse>> UpdateStatus(
         int id,

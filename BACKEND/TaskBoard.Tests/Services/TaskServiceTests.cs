@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using TaskBoard.Web.Data;
 using TaskBoard.Web.Dtos;
+using TaskBoard.Web.ErrorHandling;
 using TaskBoard.Web.Models;
 using TaskBoard.Web.Services;
 using Xunit;
@@ -346,7 +347,11 @@ public sealed class TaskServiceTests : IAsyncLifetime
         TaskItem task = CreateTask("Complete deployment checklist");
         dbContext.TaskItems.Add(task);
         await dbContext.SaveChangesAsync();
-        var request = new UpdateTaskStatusRequest { Status = "Tamamlandı" };
+        var request = new UpdateTaskStatusRequest
+        {
+            Status = "Tamamlandı",
+            Version = task.Version
+        };
 
         // Act
         TaskResponse? result = await service.UpdateStatusAsync(task.Id, request);
@@ -355,13 +360,71 @@ public sealed class TaskServiceTests : IAsyncLifetime
         Assert.NotNull(result);
         Assert.Equal("Tamamlandı", result!.Status);
         Assert.Equal("Tamamlandı", task.Status);
+        Assert.Equal(2, result.Version);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ShouldSaveChangesAndIncrementVersion()
+    {
+        // Arrange
+        TaskItem task = CreateTask("Eski başlık", description: "Eski açıklama");
+        dbContext.TaskItems.Add(task);
+        await dbContext.SaveChangesAsync();
+        var request = new UpdateTaskRequest
+        {
+            Title = "Yeni başlık",
+            Priority = "Yüksek",
+            Description = "Yeni açıklama",
+            DueDate = new DateTime(2026, 8, 30),
+            Version = task.Version
+        };
+
+        // Act
+        TaskResponse? result = await service.UpdateAsync(task.Id, request);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal("Yeni başlık", result!.Title);
+        Assert.Equal("Yeni açıklama", result.Description);
+        Assert.Equal(2, result.Version);
+        Assert.Equal(2, task.Version);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ShouldRejectStaleVersion()
+    {
+        // Arrange
+        TaskItem task = CreateTask("Güncel görev");
+        task.Version = 2;
+        dbContext.TaskItems.Add(task);
+        await dbContext.SaveChangesAsync();
+        var request = new UpdateTaskRequest
+        {
+            Title = "Eski veriyle güncelleme",
+            Priority = "Orta",
+            Version = 1
+        };
+
+        // Act
+        Task act() => service.UpdateAsync(task.Id, request);
+
+        // Assert
+        TaskConflictException exception =
+            await Assert.ThrowsAsync<TaskConflictException>(act);
+        Assert.Contains("güncellendi", exception.Message);
+        Assert.Equal("Güncel görev", task.Title);
+        Assert.Equal(2, task.Version);
     }
 
     [Fact]
     public async Task UpdateStatusAsync_ShouldReturnNull_WhenTaskDoesNotExist()
     {
         // Arrange
-        var request = new UpdateTaskStatusRequest { Status = "Tamamlandı" };
+        var request = new UpdateTaskStatusRequest
+        {
+            Status = "Tamamlandı",
+            Version = 1
+        };
 
         // Act
         TaskResponse? result = await service.UpdateStatusAsync(999, request);

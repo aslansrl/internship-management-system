@@ -20,4 +20,7 @@ public class UpdateTaskRequest
 
     [DataType(DataType.Date)]
     public DateTime? DueDate { get; set; }
+
+    [Range(1, int.MaxValue, ErrorMessage = "Görev sürümü geçersizdir.")]
+    public int Version { get; set; }
 }

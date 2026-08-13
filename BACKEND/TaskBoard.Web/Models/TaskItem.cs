@@ -23,5 +23,7 @@ public class TaskItem
 
     public DateTime? DueDate { get; set; }
 
+    public int Version { get; set; } = 1;
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
