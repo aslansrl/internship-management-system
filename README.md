@@ -227,6 +227,16 @@ JavaScript kod mimarisi modern frontend geliştirme prensiplerine göre güncell
 - Migration mevcut görevleri koruyarak `Version = 1` alanını ekliyor.
 - Test kapsamı 25 senaryoya çıkarıldı.
 
+## Gün 24 - Güvenli Kullanıcı Altyapısı
+- Demo claim girişi ASP.NET Core Identity ile değiştirildi.
+- Kullanıcı kayıt ekranı ve güvenli giriş akışı eklendi.
+- Parolalar Identity hasher ile tek yönlü olarak saklanıyor.
+- Yeni hesaplar otomatik `User` rolüyle oluşturuluyor.
+- `Admin` ve `User` rolleri başlangıçta güvenli biçimde hazırlanıyor.
+- Beş hatalı girişten sonra beş dakikalık hesap kilidi uygulanıyor.
+- Oturumlar HttpOnly Identity cookie ile yönetiliyor.
+- Mevcut görevleri koruyan Identity migration’ı eklendi.
+- Test kapsamı 29 senaryoya çıkarıldı ve tek port `5500` korundu.
 
 ## Proje Yapısı
 

@@ -1,14 +1,15 @@
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using TaskBoard.Web.Models;
 
 namespace TaskBoard.Web.Controllers.Api;
 
 [ApiController]
 [Authorize]
 [Route("api/auth")]
-public sealed class AuthApiController : ControllerBase
+public sealed class AuthApiController(
+    SignInManager<ApplicationUser> signInManager) : ControllerBase
 {
     [HttpGet("me")]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -29,8 +30,7 @@ public sealed class AuthApiController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Logout()
     {
-        await HttpContext.SignOutAsync(
-            CookieAuthenticationDefaults.AuthenticationScheme);
+        await signInManager.SignOutAsync();
 
         return NoContent();
     }

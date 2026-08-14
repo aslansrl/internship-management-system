@@ -1,16 +1,13 @@
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
-using TaskBoard.Web.Authentication;
+using TaskBoard.Web.Models;
 using TaskBoard.Web.ViewModels;
 
 namespace TaskBoard.Web.Controllers;
 
 public sealed class LoginController(
-    IOptions<DemoUserOptions> demoUserOptions) : Controller
+    SignInManager<ApplicationUser> signInManager) : Controller
 {
     [AllowAnonymous]
     [HttpGet("/Login")]
@@ -34,37 +31,24 @@ public sealed class LoginController(
             return View(model);
         }
 
-        DemoUser? demoUser = demoUserOptions.Value.Users.FirstOrDefault(user =>
-            string.Equals(user.Username, model.Username.Trim(), StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(user.Password, model.Password, StringComparison.Ordinal));
+        Microsoft.AspNetCore.Identity.SignInResult result =
+            await signInManager.PasswordSignInAsync(
+            model.Username.Trim(),
+            model.Password,
+            model.RememberMe,
+            lockoutOnFailure: true);
 
-        if (demoUser is null)
+        if (result.Succeeded)
         {
-            ModelState.AddModelError(string.Empty, "Kullanıcı adı veya şifre hatalı.");
-            return View(model);
+            return RedirectToSafeUrl(model.ReturnUrl);
         }
 
-        Claim[] claims =
-        [
-            new(ClaimTypes.NameIdentifier, demoUser.Username),
-            new(ClaimTypes.Name, demoUser.Username),
-            new(ClaimTypes.Role, demoUser.Role)
-        ];
-
-        var identity = new ClaimsIdentity(
-            claims,
-            CookieAuthenticationDefaults.AuthenticationScheme);
-
-        await HttpContext.SignInAsync(
-            CookieAuthenticationDefaults.AuthenticationScheme,
-            new ClaimsPrincipal(identity),
-            new AuthenticationProperties
-            {
-                IsPersistent = model.RememberMe,
-                ExpiresUtc = DateTimeOffset.UtcNow.AddHours(4)
-            });
-
-        return RedirectToSafeUrl(model.ReturnUrl);
+        ModelState.AddModelError(
+            string.Empty,
+            result.IsLockedOut
+                ? "Çok fazla hatalı deneme yapıldı. Beş dakika sonra tekrar deneyin."
+                : "Kullanıcı adı veya şifre hatalı.");
+        return View(model);
     }
 
     [Authorize]
@@ -72,9 +56,7 @@ public sealed class LoginController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
-        await HttpContext.SignOutAsync(
-            CookieAuthenticationDefaults.AuthenticationScheme);
-
+        await signInManager.SignOutAsync();
         return RedirectToAction(nameof(Index));
     }
 
@@ -88,11 +70,8 @@ public sealed class LoginController(
 
     private IActionResult RedirectToSafeUrl(string? returnUrl)
     {
-        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
-        {
-            return LocalRedirect(returnUrl);
-        }
-
-        return LocalRedirect("/FRONTEND/");
+        return !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
+            ? LocalRedirect(returnUrl)
+            : LocalRedirect("/FRONTEND/");
     }
 }

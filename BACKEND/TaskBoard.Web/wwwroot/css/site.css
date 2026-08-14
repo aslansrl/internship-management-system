@@ -409,44 +409,15 @@ body {
     line-height: 1.6;
 }
 
-.demo-account-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+.identity-feature-list {
     margin: 24px 0;
-}
-
-.demo-account-list article {
-    padding: 14px;
-    display: grid;
-    gap: 7px;
-    border: 1px solid var(--border);
+    padding: 16px 18px 16px 38px;
+    border: 1px solid #b2ccff;
     border-radius: 11px;
-    background: #f9fafb;
-}
-
-.demo-account-list code {
-    color: var(--muted);
-    font-size: 13px;
-}
-
-.role-pill {
-    width: max-content;
-    padding: 4px 8px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 800;
-    text-transform: uppercase;
-}
-
-.role-pill.role-admin {
-    color: #93370d;
-    background: #fef0c7;
-}
-
-.role-pill.role-user {
-    color: #05603a;
-    background: #d1fadf;
+    color: #1849a9;
+    background: #f5f8ff;
+    font-size: 14px;
+    line-height: 1.7;
 }
 
 .remember-control {
@@ -469,14 +440,33 @@ body {
     margin-top: 0;
 }
 
-.demo-warning {
-    margin: 20px 0 0;
+.auth-switch {
+    margin: 22px 0 0;
+    color: var(--muted);
+    text-align: center;
+    font-size: 14px;
+}
+
+.auth-switch a {
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.password-requirements {
+    margin: -4px 0 20px;
     padding: 12px 14px;
-    border-left: 4px solid var(--warning);
-    color: #7a2e0e;
-    background: #fffaeb;
+    display: grid;
+    gap: 4px;
+    border: 1px solid #abefc6;
+    border-radius: 10px;
+    color: #05603a;
+    background: #ecfdf3;
     font-size: 13px;
-    line-height: 1.5;
+    line-height: 1.45;
+}
+
+.register-card {
+    width: min(560px, 100%);
 }
 
 .access-denied-card {
@@ -549,10 +539,6 @@ body {
     .login-card,
     .access-denied-card {
         padding: 28px 22px;
-    }
-
-    .demo-account-list {
-        grid-template-columns: 1fr;
     }
 
     .form-actions {

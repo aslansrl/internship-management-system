@@ -7,23 +7,15 @@
 <section class="login-shell" aria-labelledby="login-title">
     <div class="login-card">
         <div class="login-intro">
-            <p class="eyebrow">GÜVENLİ ERİŞİM · DEMO ORTAMI</p>
-            <h1 id="login-title">Staj Yönetim Sistemi'ne giriş yap</h1>
-            <p>Görev paneline ulaşmak için demo hesaplardan biriyle oturum açın.</p>
+            <h1 id="login-title">Hesabınıza giriş yapın</h1>
+            <p>Görev paneline güvenli Identity oturumuyla erişin.</p>
         </div>
 
-        <div class="demo-account-list" aria-label="Demo hesaplar">
-            <article>
-                <span class="role-pill role-admin">Admin</span>
-                <strong>admin</strong>
-                <code>Admin123!</code>
-            </article>
-            <article>
-                <span class="role-pill role-user">User</span>
-                <strong>user</strong>
-                <code>User123!</code>
-            </article>
-        </div>
+        <ul class="identity-feature-list" aria-label="Güvenlik özellikleri">
+            <li>Parolalar tek yönlü hash ile saklanır.</li>
+            <li>Başarısız girişler geçici hesap kilidiyle sınırlandırılır.</li>
+            <li>Yetkiler Admin ve User rolleriyle denetlenir.</li>
+        </ul>
 
         <form asp-action="Index" asp-controller="Login" method="post" class="login-form">
             <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
@@ -49,8 +41,11 @@
             <button type="submit" class="primary-button login-button">Giriş Yap</button>
         </form>
 
-        <p class="demo-warning">
-            Bu giriş sistemi yalnızca demo amaçlıdır.
+        <p class="auth-switch">
+            Hesabınız yok mu?
+            <a asp-controller="Register" asp-action="Index" asp-route-returnUrl="@Model.ReturnUrl">
+                Yeni hesap oluşturun
+            </a>
         </p>
     </div>
 </section>

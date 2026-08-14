@@ -5,10 +5,16 @@
 <section class="hero-card">
     <h1>Staj Yönetim Sistemi</h1>
     <p>
-        Console uygulamasında oluşturulan görev yönetimi yapısı artık MVC yaklaşımıyla
-        web ortamına taşınıyor.
+        Görevlerinizi güvenli kullanıcı hesabı, rol tabanlı yetkilendirme ve
+        tek portta çalışan web arayüzü üzerinden yönetin.
     </p>
-    <a class="primary-button" href="/FRONTEND/">
-        Görevleri Görüntüle
-    </a>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <a class="primary-button" href="/FRONTEND/">Görevleri Görüntüle</a>
+    }
+    else
+    {
+        <a class="primary-button" asp-controller="Login" asp-action="Index">Giriş Yap</a>
+        <a class="secondary-button" asp-controller="Register" asp-action="Index">Kayıt Ol</a>
+    }
 </section>

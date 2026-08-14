@@ -20,7 +20,10 @@ public sealed class TaskBoardWebApplicationFactory : WebApplicationFactory<Progr
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:DefaultConnection"] =
-                    $"Data Source={databasePath};Pooling=False"
+                    $"Data Source={databasePath};Pooling=False",
+                ["IdentitySeed:Enabled"] = "true",
+                ["IdentitySeed:Admin:Username"] = "admin",
+                ["IdentitySeed:Admin:Password"] = "Admin123!"
             });
         });
 

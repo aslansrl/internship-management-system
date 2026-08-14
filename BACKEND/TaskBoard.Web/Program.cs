@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Options;
 using TaskBoard.Web.Authentication;
 using TaskBoard.Web.Data;
 using TaskBoard.Web.ErrorHandling;
 using TaskBoard.Web.Health;
+using TaskBoard.Web.Models;
 using TaskBoard.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -44,69 +47,91 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services
     .AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("database");
-builder.Services.Configure<DemoUserOptions>(
-    builder.Configuration.GetSection(DemoUserOptions.SectionName));
+builder.Services.Configure<IdentitySeedOptions>(
+    builder.Configuration.GetSection(IdentitySeedOptions.SectionName));
 builder.Services
-    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(options =>
+    .AddIdentity<ApplicationUser, IdentityRole>(options =>
     {
-        options.Cookie.Name = "TaskBoard.Auth";
-        options.Cookie.HttpOnly = true;
-        options.Cookie.SameSite = SameSiteMode.Lax;
-        options.LoginPath = "/Login";
-        options.AccessDeniedPath = "/Login/AccessDenied";
-        options.ExpireTimeSpan = TimeSpan.FromHours(4);
-        options.SlidingExpiration = true;
-        options.Events = new CookieAuthenticationEvents
+        options.Password.RequiredLength = 8;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireNonAlphanumeric = true;
+        options.User.RequireUniqueEmail = false;
+        options.User.AllowedUserNameCharacters =
+            "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+çÇğĞıİöÖşŞüÜ";
+        options.Lockout.AllowedForNewUsers = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+        options.SignIn.RequireConfirmedAccount = false;
+    })
+    .AddEntityFrameworkStores<TaskBoardDbContext>()
+    .AddDefaultTokenProviders();
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.Name = "TaskBoard.Auth";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.LoginPath = "/Login";
+    options.AccessDeniedPath = "/Login/AccessDenied";
+    options.ExpireTimeSpan = TimeSpan.FromHours(4);
+    options.SlidingExpiration = true;
+    options.Events = new CookieAuthenticationEvents
+    {
+        OnRedirectToLogin = context =>
         {
-            OnRedirectToLogin = context =>
+            if (context.Request.Path.StartsWithSegments("/api"))
             {
-                if (context.Request.Path.StartsWithSegments("/api"))
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                context.Response.ContentType = "application/problem+json";
+
+                return context.Response.WriteAsJsonAsync(new ProblemDetails
                 {
-                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                    context.Response.ContentType = "application/problem+json";
-
-                    return context.Response.WriteAsJsonAsync(new ProblemDetails
+                    Status = StatusCodes.Status401Unauthorized,
+                    Title = "Giriş gerekli.",
+                    Detail = "Bu işlemi yapmak için giriş yapmalısınız.",
+                    Instance = context.Request.Path,
+                    Extensions =
                     {
-                        Status = StatusCodes.Status401Unauthorized,
-                        Title = "Giriş gerekli.",
-                        Detail = "Bu işlemi yapmak için giriş yapmalısınız.",
-                        Instance = context.Request.Path,
-                        Extensions =
-                        {
-                            ["traceId"] = context.HttpContext.TraceIdentifier
-                        }
-                    });
-                }
-
-                context.Response.Redirect(context.RedirectUri);
-                return Task.CompletedTask;
-            },
-            OnRedirectToAccessDenied = context =>
-            {
-                if (context.Request.Path.StartsWithSegments("/api"))
-                {
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                    context.Response.ContentType = "application/problem+json";
-
-                    return context.Response.WriteAsJsonAsync(new ProblemDetails
-                    {
-                        Status = StatusCodes.Status403Forbidden,
-                        Title = "Yetki reddedildi.",
-                        Detail = "Bu işlem için gerekli role sahip değilsiniz.",
-                        Instance = context.Request.Path,
-                        Extensions =
-                        {
-                            ["traceId"] = context.HttpContext.TraceIdentifier
-                        }
-                    });
-                }
-
-                context.Response.Redirect(context.RedirectUri);
-                return Task.CompletedTask;
+                        ["traceId"] = context.HttpContext.TraceIdentifier
+                    }
+                });
             }
-        };
-    });
+
+            context.Response.Redirect(context.RedirectUri);
+            return Task.CompletedTask;
+        },
+        OnRedirectToAccessDenied = context =>
+        {
+            if (context.Request.Path.StartsWithSegments("/api"))
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                context.Response.ContentType = "application/problem+json";
+
+                return context.Response.WriteAsJsonAsync(new ProblemDetails
+                {
+                    Status = StatusCodes.Status403Forbidden,
+                    Title = "Yetki reddedildi.",
+                    Detail = "Bu işlem için gerekli role sahip değilsiniz.",
+                    Instance = context.Request.Path,
+                    Extensions =
+                    {
+                        ["traceId"] = context.HttpContext.TraceIdentifier
+                    }
+                });
+            }
+
+            context.Response.Redirect(context.RedirectUri);
+            return Task.CompletedTask;
+        }
+    };
+});
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+{
+    options.ValidationInterval = TimeSpan.FromMinutes(15);
+});
 builder.Services.AddAuthorization();
 builder.Services.AddDbContext<TaskBoardDbContext>(options =>
 {
@@ -138,10 +163,14 @@ if (!Directory.Exists(frontendPath))
 
 using (IServiceScope scope = app.Services.CreateScope())
 {
-    TaskBoardDbContext dbContext =
-        scope.ServiceProvider.GetRequiredService<TaskBoardDbContext>();
+    IServiceProvider services = scope.ServiceProvider;
+    TaskBoardDbContext dbContext = services.GetRequiredService<TaskBoardDbContext>();
 
     await dbContext.Database.MigrateAsync();
+    IdentitySeedOptions identitySeedOptions = services
+        .GetRequiredService<IOptions<IdentitySeedOptions>>()
+        .Value;
+    await IdentitySeeder.SeedAsync(services, identitySeedOptions);
     await DatabaseSeeder.SeedAsync(dbContext);
 }
 
@@ -157,6 +186,9 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// FRONTEND klasörü ayrı bir Live Server yerine ASP.NET Core tarafından
+// aynı 5500 portunda sunulur. Görev panelinin dosyaları giriş yapılmadan
+// indirilemesin diye fiziksel dosya sunucusundan önce oturum kontrol edilir.
 app.Use(async (context, next) =>
 {
     if (context.Request.Path.StartsWithSegments("/FRONTEND") &&

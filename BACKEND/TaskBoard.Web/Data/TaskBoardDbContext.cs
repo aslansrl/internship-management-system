@@ -1,16 +1,25 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using TaskBoard.Web.Models;
 
 namespace TaskBoard.Web.Data;
 
 public class TaskBoardDbContext(
-    DbContextOptions<TaskBoardDbContext> options) : DbContext(options)
+    DbContextOptions<TaskBoardDbContext> options)
+    : IdentityDbContext<ApplicationUser>(options)
 {
     public DbSet<TaskItem> TaskItems => Set<TaskItem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<ApplicationUser>(entity =>
+        {
+            entity.Property(user => user.CreatedAt)
+                .IsRequired()
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+        });
 
         modelBuilder.Entity<TaskItem>(entity =>
         {
